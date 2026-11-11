@@ -1,6 +1,22 @@
 {
   "routes": [
     {
+      "route": "/privacy",
+      "rewrite": "/privacy.html"
+    },
+    {
+      "route": "/terms",
+      "rewrite": "/terms.html"
+    },
+    {
+      "route": "/data-deletion",
+      "rewrite": "/data-deletion.html"
+    },
+    {
+      "route": "/contact",
+      "rewrite": "/contact.html"
+    },
+    {
       "route": "/doktor/assets/*",
       "headers": {
         "Cache-Control": "public, max-age=31536000, immutable"
@@ -70,7 +86,7 @@
   ],
   "navigationFallback": {
     "rewrite": "/app/index.html",
-    "exclude": ["/unitygames/*", "/img/*", "/icons/*", "/games/*", "/doktor/*", "/app/*", "/public/*", "/*.png"]
+    "exclude": ["/unitygames/*", "/img/*", "/icons/*", "/games/*", "/doktor/*", "/app/*", "/public/*", "/*.png", "/*.html", "/privacy", "/terms", "/data-deletion", "/contact"]
   },
   "mimeTypes": {
     ".unityweb": "application/octet-stream"
