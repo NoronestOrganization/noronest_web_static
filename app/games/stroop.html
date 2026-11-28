@@ -384,13 +384,12 @@
         }
 
         function calculateFinalScore() {
-            // Max score = 100 (20 * 5)
-            // Time penalty: -1 point for every second over 15 seconds
-            let finalScore = score;
-            const timePenalty = Math.max(0, totalTime - 15);
+            // Max score = 100 (20 * 5). Gentle time penalty: -1 point per 5s over 45s, with accuracy floor.
+            let finalScore = Math.max(0, score);
+            const timePenalty = Math.max(0, Math.floor((totalTime - 45) / 5));
             finalScore -= timePenalty;
-            
-            return Math.max(0, Math.min(100, finalScore));
+            const accuracyFloor = Math.round((correctAnswers / TOTAL_ROUNDS) * 70);
+            return Math.max(accuracyFloor, Math.min(100, finalScore));
         }
 
         function endGame() {
@@ -404,8 +403,22 @@
             
             overlay.classList.add('visible');
             
+            const endPayload = JSON.stringify({
+                type: 'GAME_END',
+                gameId: 'stroop-test-1',
+                score: finalScore,
+                level: 1,
+                result: 'completed',
+                duration: Math.max(1, totalTime),
+                timestamp: new Date().toISOString()
+            });
             if (window.NöroNestBridge && window.NöroNestBridge.onGameEnd) {
-                window.NöroNestBridge.onGameEnd('stroop-test-1', finalScore, 1, 'completed', totalTime);
+                window.NöroNestBridge.onGameEnd('stroop-test-1', finalScore, 1, 'completed', Math.max(1, totalTime));
+            } else if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+                window.ReactNativeWebView.postMessage(endPayload);
+            }
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage(endPayload, '*');
             }
         }
 

@@ -393,9 +393,23 @@
                 document.getElementById('final-time').innerText = formatTime(seconds);
                 overlay.classList.add('visible');
                 
-                // Notify NöroNest Mobile App
+                // Notify NöroNest Mobile & Web App
+                const endPayload = JSON.stringify({
+                    type: 'GAME_END',
+                    gameId: 'memory-match-1',
+                    score: score,
+                    level: 1,
+                    result: 'completed',
+                    duration: Math.max(1, seconds),
+                    timestamp: new Date().toISOString()
+                });
                 if (window.NöroNestBridge && window.NöroNestBridge.onGameEnd) {
-                    window.NöroNestBridge.onGameEnd('memory-match-1', score, 1, 'completed', seconds);
+                    window.NöroNestBridge.onGameEnd('memory-match-1', score, 1, 'completed', Math.max(1, seconds));
+                } else if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+                    window.ReactNativeWebView.postMessage(endPayload);
+                }
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage(endPayload, '*');
                 }
             }, 600);
         }
