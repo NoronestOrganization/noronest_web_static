@@ -58,7 +58,6 @@
     {
       "route": "/app/games/*.unityweb",
       "headers": {
-        "Content-Encoding": "br",
         "Content-Type": "application/octet-stream"
       }
     },
@@ -79,14 +78,12 @@
     {
       "route": "/games/*.unityweb",
       "headers": {
-        "Content-Encoding": "br",
         "Content-Type": "application/octet-stream"
       }
     },
     {
       "route": "/unitygames/*.unityweb",
       "headers": {
-        "Content-Encoding": "br",
         "Content-Type": "application/octet-stream"
       }
     }
