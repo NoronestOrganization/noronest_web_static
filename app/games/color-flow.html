@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Renk Akışı (Mekansal Planlama) — NöroNest</title>
+  <style>
+    :root {
+      --nn-primary: #0093D0;
+      --nn-primary-light: #38BDF8;
+      --nn-primary-dark: #0284C7;
+      --nn-primary-surface: #F0F9FF;
+      --nn-secondary: #275BA0;
+      --nn-secondary-surface: #EFF6FF;
+      --nn-amber-border: #F59E0B;
+      --nn-amber-surface: #FFFBEB;
+      --nn-success: #0D9488;
+      --nn-success-surface: #F0FDFA;
+      --nn-bg: #F8FAFB;
+      --nn-surface: #FFFFFF;
+      --nn-surface-muted: #F1F5F9;
+      --nn-border: #E2E8F0;
+      --nn-border-strong: #CBD5E1;
+      --nn-ink: #0F172A;
+      --nn-text-secondary: #475569;
+      --nn-text-tertiary: #64748B;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--nn-bg);
+      color: var(--nn-ink);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 10px 14px 14px;
+      gap: 9px;
+    }
+
+    /* ── Top Bar ── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--nn-surface);
+      border: 1px solid var(--nn-border);
+      border-radius: 12px;
+      padding: 9px 14px;
+      min-height: 54px;
+      flex-shrink: 0;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--nn-primary-surface);
+      border: 1px solid #BAE6FD;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .title-stack {
+      min-width: 0;
+    }
+
+    .exercise-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--nn-ink);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--nn-primary-dark);
+      display: block;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--nn-border-strong);
+      background: var(--nn-surface);
+      color: var(--nn-text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .tool-btn:hover {
+      background: var(--nn-surface-muted);
+      color: var(--nn-ink);
+    }
+
+    .tool-btn.primary-outline {
+      border-color: #BAE6FD;
+      background: var(--nn-primary-surface);
+      color: var(--nn-primary-dark);
+    }
+
+    .step-pill {
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: var(--nn-surface-muted);
+      color: var(--nn-ink);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* ── Calm Guidance Strip ── */
+    .guidance-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 14px;
+      background: var(--nn-surface);
+      border: 1px solid var(--nn-border);
+      border-left: 3.5px solid var(--nn-primary);
+      border-radius: 8px;
+      min-height: 42px;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .guidance-bar.hint-active {
+      background: var(--nn-primary-surface);
+      border-color: #BAE6FD;
+      border-left-color: var(--nn-primary-dark);
+    }
+
+    .guidance-bar.warn-active {
+      background: var(--nn-amber-surface);
+      border-color: #FDE68A;
+      border-left-color: var(--nn-amber-border);
+    }
+
+    .guidance-text {
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--nn-ink);
+      line-height: 1.35;
+    }
+
+    .fill-indicator {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--nn-text-secondary);
+      background: var(--nn-surface-muted);
+      padding: 4px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── Clinical Grid Sheet ── */
+    .sheet-stage {
+      position: relative;
+      flex: 1;
+      min-height: 360px;
+      background: var(--nn-surface);
+      background-image: radial-gradient(#E2E8F0 1px, transparent 1px);
+      background-size: 24px 24px;
+      border: 1px solid #D8E1EB;
+      border-radius: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.035);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow: hidden;
+    }
+
+    #board-canvas {
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    /* ── Overlays (Level Select & Level/Session Summary) ── */
+    .sheet-card-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: rgba(248, 250, 251, 0.95);
+      display: none;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .sheet-card-backdrop.visible {
+      display: flex;
+    }
+
+    .clinical-card {
+      width: 100%;
+      max-width: 530px;
+      margin: auto;
+      background: var(--nn-surface);
+      border: 1px solid var(--nn-border);
+      border-radius: 20px;
+      padding: 22px 24px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
+    }
+
+    .card-eyebrow {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--nn-primary-dark);
+      background: var(--nn-primary-surface);
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--nn-ink);
+      letter-spacing: -0.2px;
+      margin-bottom: 6px;
+    }
+
+    .card-desc {
+      font-size: 14.5px;
+      color: var(--nn-text-secondary);
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    /* Tier Filter Pills */
+    .tier-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tier-tab {
+      padding: 9px 8px;
+      border-radius: 10px;
+      border: 1.5px solid var(--nn-border);
+      background: var(--nn-surface);
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .tier-tab strong {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--nn-ink);
+    }
+
+    .tier-tab span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--nn-text-tertiary);
+      margin-top: 1px;
+    }
+
+    .tier-tab.active {
+      border-color: var(--nn-primary);
+      background: var(--nn-primary-surface);
+    }
+
+    .tier-tab.active strong {
+      color: var(--nn-primary-dark);
+    }
+
+    /* 4-Level Tier Cards Grid */
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .level-tile {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--nn-border);
+      background: var(--nn-bg);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .level-tile:hover {
+      border-color: #93C5FD;
+      background: var(--nn-surface);
+    }
+
+    .level-tile.selected {
+      border-color: var(--nn-primary);
+      background: var(--nn-primary-surface);
+    }
+
+    .level-tile-num {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--nn-ink);
+    }
+
+    .level-tile-meta {
+      font-size: 11.5px;
+      color: var(--nn-text-tertiary);
+      margin-top: 2px;
+    }
+
+    .level-status-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: var(--nn-surface);
+      color: var(--nn-text-tertiary);
+      border: 1px solid var(--nn-border);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .level-status-badge.done {
+      background: var(--nn-success-surface);
+      color: var(--nn-success);
+      border-color: #99F6E4;
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13.5px 18px;
+      border-radius: 12px;
+      border: none;
+      background: var(--nn-primary);
+      color: #FFFFFF;
+      font-size: 15.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--nn-primary-dark);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--nn-border-strong);
+      background: var(--nn-surface);
+      color: var(--nn-text-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: var(--nn-surface-muted);
+      color: var(--nn-ink);
+    }
+
+    .summary-score-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: var(--nn-primary-surface);
+      border: 1px solid #BAE6FD;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .summary-score-num {
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--nn-primary-dark);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-bottom: 16px;
+    }
+
+    .metric-box {
+      padding: 10px 11px;
+      background: var(--nn-bg);
+      border: 1px solid var(--nn-border);
+      border-radius: 8px;
+    }
+
+    .metric-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--nn-text-tertiary);
+      margin-bottom: 3px;
+    }
+
+    .metric-val {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--nn-ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 540px) {
+      .app-shell {
+        padding: 8px 10px 10px;
+        gap: 7px;
+      }
+      .clinical-card {
+        padding: 18px 16px;
+      }
+      .tool-btn span.btn-text-hide-sm {
+        display: none;
+      }
+      .fill-indicator {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="18" height="18" rx="4" stroke="#94A3B8" stroke-width="1.8"></rect>
+            <path d="M7 8H12V16H17" stroke="#0093D0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path>
+            <circle cx="7" cy="8" r="2.3" fill="#0093D0"></circle>
+            <circle cx="17" cy="16" r="2.3" fill="#0093D0"></circle>
+          </svg>
+        </div>
+        <div class="title-stack">
+          <h1 class="exercise-title">Renk Akışı · Mekansal Planlama</h1>
+          <span class="stage-label" id="stage-label">Seviye 1 / 12 · Kolay (4×4)</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="tool-btn primary-outline" id="hint-btn" onclick="applyGentleHint()" title="Bir rengin doğru rotasını göster">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"></circle>
+            <circle cx="12" cy="12" r="2.5"></circle>
+          </svg>
+          <span>İpucu</span>
+        </button>
+        <button type="button" class="tool-btn" onclick="resetBoard()" title="Mevcut tahtayı temizle">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span class="btn-text-hide-sm">Temizle</span>
+        </button>
+        <button type="button" class="tool-btn" onclick="openLevelSelector()" title="Seviye listesini aç">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          </svg>
+          <span class="btn-text-hide-sm">Seviyeler</span>
+        </button>
+        <div class="step-pill" id="step-pill">0 / 3</div>
+      </div>
+    </header>
+
+    <div class="guidance-bar" id="guidance-bar">
+      <p class="guidance-text" id="guidance-text">Aynı renk ve semboldeki iki noktayı yollar kesişmeden parmağınızla birleştirin.</p>
+      <span class="fill-indicator" id="fill-indicator">Alan: %0</span>
+    </div>
+
+    <main class="sheet-stage" id="sheet-stage">
+      <canvas id="board-canvas"></canvas>
+
+      <!-- 1. Welcome & 12-Level Progressive Picker -->
+      <div class="sheet-card-backdrop visible" id="intro-overlay">
+        <div class="clinical-card">
+          <span class="card-eyebrow">Görsel-Uzamsal Planlama · 12 Seviye</span>
+          <h2 class="card-title">Kesişimsiz Renk Akışı</h2>
+          <p class="card-desc">
+            Aynı renk ve iç sembole sahip uç noktaları parmağınızla sürükleyerek birleştirin. Çizdiğiniz hatlar birbirini kesmemeli ve tablodaki tüm karelerden geçmelidir.
+          </p>
+
+          <div class="tier-tabs" id="tier-tabs">
+            <button type="button" class="tier-tab active" data-tier="Kolay" onclick="selectTier('Kolay')">
+              <strong>Kolay</strong>
+              <span>Seviye 1 – 4 (4×4 · 5×5)</span>
+            </button>
+            <button type="button" class="tier-tab" data-tier="Orta" onclick="selectTier('Orta')">
+              <strong>Orta</strong>
+              <span>Seviye 5 – 8 (5×5 · 6×6)</span>
+            </button>
+            <button type="button" class="tier-tab" data-tier="Zor" onclick="selectTier('Zor')">
+              <strong>Zor</strong>
+              <span>Seviye 9 – 12 (6×6 · 7×7)</span>
+            </button>
+          </div>
+
+          <div class="levels-grid" id="levels-grid"></div>
+
+          <div class="btn-stack">
+            <button type="button" class="btn-primary" id="start-selected-btn" onclick="launchSelectedLevel()">Seviye 1 ile Başla</button>
+            <button type="button" class="btn-secondary" id="finish-early-btn" onclick="finishAndSyncSession()" style="display:none;">
+              Mevcut Seansı Bitir ve Skoru Kaydet
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Level / Session Completion Summary -->
+      <div class="sheet-card-backdrop" id="summary-overlay">
+        <div class="clinical-card">
+          <span class="card-eyebrow" id="sum-eyebrow">Seviye 1 Tamamlandı</span>
+          <h2 class="card-title" id="sum-title">4×4 Başlangıç Çözüldü</h2>
+          <p class="card-desc" id="sum-desc">
+            Tüm renk çiftlerini yolları kesiştirmeden başarıyla birleştirdiniz. Artan zorlukta bir sonraki seviyeye geçebilir veya seans skorunuzu kaydedebilirsiniz.
+          </p>
+
+          <div class="summary-score-row">
+            <div>
+              <div style="font-size: 13px; font-weight: 700; color: var(--nn-text-secondary);" id="sum-score-label">Seviye Planlama Skoru</div>
+              <div style="font-size: 12px; color: var(--nn-text-tertiary); margin-top: 2px;" id="sum-session-sub">Bu seansta 1 seviye tamamlandı</div>
+            </div>
+            <div>
+              <span class="summary-score-num" id="sum-score">98</span>
+              <span style="font-size: 14px; font-weight: 600; color: var(--nn-text-secondary);">/ 100</span>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">Seviye Süresi</div>
+              <div class="metric-val" id="sum-time">12.4 sn</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Rota Düzeltme</div>
+              <div class="metric-val" id="sum-reroutes">0</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Alan Kullanımı</div>
+              <div class="metric-val" id="sum-fill">%100</div>
+            </div>
+          </div>
+
+          <div class="btn-stack">
+            <button type="button" class="btn-primary" id="next-level-btn" onclick="advanceToNextLevel()">
+              Sonraki Seviyeye Geç (Seviye 2)
+            </button>
+            <button type="button" class="btn-secondary" id="save-session-btn" onclick="finishAndSyncSession()">
+              Egzersizi Tamamla ve Skoru Kaydet
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'noronest_colorflow_progress_v1';
+
+      // 7 accessible, colorblind-distinguishable NöroNest colors + crisp inner geometric symbols
+      const PALETTE = {
+        blue:    { hex: '#0093D0', tint: 'rgba(0, 147, 208, 0.14)',  shape: 'circle',   name: 'Mavi' },
+        amber:   { hex: '#D97706', tint: 'rgba(217, 119, 6, 0.15)',  shape: 'square',   name: 'Kehribar' },
+        emerald: { hex: '#0D9488', tint: 'rgba(13, 148, 136, 0.14)', shape: 'triangle', name: 'Zümrüt' },
+        indigo:  { hex: '#275BA0', tint: 'rgba(39, 91, 160, 0.14)',  shape: 'diamond',  name: 'Lacivert' },
+        rose:    { hex: '#E11D48', tint: 'rgba(225, 29, 72, 0.13)',  shape: 'plus',     name: 'Mercan' },
+        violet:  { hex: '#7C3AED', tint: 'rgba(124, 58, 237, 0.13)', shape: 'ring',     name: 'Mor' },
+        slate:   { hex: '#334155', tint: 'rgba(51, 65, 85, 0.13)',   shape: 'cross',    name: 'Arduvaz' }
+      };
+
+      const PUZZLES = [{"level": 1, "tier": "Kolay", "size": 4, "title": "4×4 Başlangıç", "pairs": [{"id": "blue", "a": [0, 0], "b": [3, 1], "solution": [[0, 0], [1, 0], [2, 0], [3, 0], [3, 1]]}, {"id": "amber", "a": [2, 1], "b": [2, 3], "solution": [[2, 1], [2, 2], [3, 2], [3, 3], [2, 3]]}, {"id": "emerald", "a": [1, 3], "b": [0, 1], "solution": [[1, 3], [0, 3], [0, 2], [1, 2], [1, 1], [0, 1]]}]}, {"level": 2, "tier": "Kolay", "size": 4, "title": "4×4 Dört Akış", "pairs": [{"id": "blue", "a": [2, 0], "b": [3, 2], "solution": [[2, 0], [3, 0], [3, 1], [3, 2]]}, {"id": "amber", "a": [3, 3], "b": [1, 2], "solution": [[3, 3], [2, 3], [2, 2], [1, 2]]}, {"id": "emerald", "a": [1, 3], "b": [0, 1], "solution": [[1, 3], [0, 3], [0, 2], [0, 1]]}, {"id": "indigo", "a": [0, 0], "b": [2, 1], "solution": [[0, 0], [1, 0], [1, 1], [2, 1]]}]}, {"level": 3, "tier": "Kolay", "size": 5, "title": "5×5 Geniş Koridor", "pairs": [{"id": "blue", "a": [2, 2], "b": [2, 0], "solution": [[2, 2], [2, 1], [3, 1], [4, 1], [4, 0], [3, 0], [2, 0]]}, {"id": "amber", "a": [1, 0], "b": [0, 2], "solution": [[1, 0], [0, 0], [0, 1], [1, 1], [1, 2], [0, 2]]}, {"id": "emerald", "a": [0, 3], "b": [2, 4], "solution": [[0, 3], [0, 4], [1, 4], [1, 3], [2, 3], [2, 4]]}, {"id": "indigo", "a": [3, 4], "b": [4, 2], "solution": [[3, 4], [4, 4], [4, 3], [3, 3], [3, 2], [4, 2]]}]}, {"level": 4, "tier": "Kolay", "size": 5, "title": "5×5 Beş Renk", "pairs": [{"id": "blue", "a": [3, 3], "b": [1, 2], "solution": [[3, 3], [2, 3], [1, 3], [1, 2]]}, {"id": "amber", "a": [2, 2], "b": [4, 0], "solution": [[2, 2], [3, 2], [3, 1], [4, 1], [4, 0]]}, {"id": "emerald", "a": [3, 0], "b": [0, 1], "solution": [[3, 0], [2, 0], [2, 1], [1, 1], [1, 0], [0, 0], [0, 1]]}, {"id": "indigo", "a": [0, 2], "b": [2, 4], "solution": [[0, 2], [0, 3], [0, 4], [1, 4], [2, 4]]}, {"id": "rose", "a": [3, 4], "b": [4, 2], "solution": [[3, 4], [4, 4], [4, 3], [4, 2]]}]}, {"level": 5, "tier": "Orta", "size": 5, "title": "5×5 İç Dönemeç", "pairs": [{"id": "blue", "a": [4, 4], "b": [3, 3], "solution": [[4, 4], [4, 3], [4, 2], [3, 2], [3, 3]]}, {"id": "amber", "a": [3, 4], "b": [1, 4], "solution": [[3, 4], [2, 4], [2, 3], [1, 3], [1, 4]]}, {"id": "emerald", "a": [0, 4], "b": [1, 1], "solution": [[0, 4], [0, 3], [0, 2], [1, 2], [1, 1]]}, {"id": "indigo", "a": [0, 1], "b": [3, 0], "solution": [[0, 1], [0, 0], [1, 0], [2, 0], [3, 0]]}, {"id": "rose", "a": [4, 0], "b": [2, 2], "solution": [[4, 0], [4, 1], [3, 1], [2, 1], [2, 2]]}]}, {"level": 6, "tier": "Orta", "size": 6, "title": "6×6 Açık Meydan", "pairs": [{"id": "blue", "a": [0, 4], "b": [4, 5], "solution": [[0, 4], [0, 5], [1, 5], [2, 5], [3, 5], [4, 5]]}, {"id": "amber", "a": [5, 5], "b": [4, 0], "solution": [[5, 5], [5, 4], [4, 4], [4, 3], [5, 3], [5, 2], [5, 1], [5, 0], [4, 0]]}, {"id": "emerald", "a": [4, 1], "b": [1, 4], "solution": [[4, 1], [4, 2], [3, 2], [3, 3], [3, 4], [2, 4], [1, 4]]}, {"id": "indigo", "a": [1, 3], "b": [0, 0], "solution": [[1, 3], [0, 3], [0, 2], [1, 2], [1, 1], [0, 1], [0, 0]]}, {"id": "rose", "a": [1, 0], "b": [2, 3], "solution": [[1, 0], [2, 0], [3, 0], [3, 1], [2, 1], [2, 2], [2, 3]]}]}, {"level": 7, "tier": "Orta", "size": 6, "title": "6×6 Altı Rota", "pairs": [{"id": "blue", "a": [1, 5], "b": [3, 4], "solution": [[1, 5], [2, 5], [3, 5], [3, 4]]}, {"id": "amber", "a": [4, 4], "b": [5, 3], "solution": [[4, 4], [4, 5], [5, 5], [5, 4], [5, 3]]}, {"id": "emerald", "a": [5, 2], "b": [2, 0], "solution": [[5, 2], [5, 1], [5, 0], [4, 0], [4, 1], [3, 1], [3, 0], [2, 0]]}, {"id": "indigo", "a": [2, 1], "b": [0, 0], "solution": [[2, 1], [1, 1], [1, 0], [0, 0]]}, {"id": "rose", "a": [0, 1], "b": [4, 3], "solution": [[0, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [4, 3]]}, {"id": "violet", "a": [3, 3], "b": [0, 5], "solution": [[3, 3], [2, 3], [2, 4], [1, 4], [1, 3], [0, 3], [0, 4], [0, 5]]}]}, {"level": 8, "tier": "Orta", "size": 6, "title": "6×6 Çift Köprü", "pairs": [{"id": "blue", "a": [1, 3], "b": [0, 1], "solution": [[1, 3], [0, 3], [0, 2], [1, 2], [1, 1], [0, 1]]}, {"id": "amber", "a": [0, 0], "b": [3, 2], "solution": [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [3, 2]]}, {"id": "emerald", "a": [3, 3], "b": [0, 4], "solution": [[3, 3], [2, 3], [2, 4], [1, 4], [0, 4]]}, {"id": "indigo", "a": [0, 5], "b": [5, 5], "solution": [[0, 5], [1, 5], [2, 5], [3, 5], [3, 4], [4, 4], [4, 5], [5, 5]]}, {"id": "rose", "a": [5, 4], "b": [5, 1], "solution": [[5, 4], [5, 3], [4, 3], [4, 2], [5, 2], [5, 1]]}, {"id": "violet", "a": [5, 0], "b": [3, 0], "solution": [[5, 0], [4, 0], [4, 1], [3, 1], [3, 0]]}]}, {"level": 9, "tier": "Zor", "size": 6, "title": "6×6 Derin Plan", "pairs": [{"id": "blue", "a": [2, 2], "b": [2, 0], "solution": [[2, 2], [2, 1], [3, 1], [3, 0], [2, 0]]}, {"id": "amber", "a": [1, 0], "b": [1, 2], "solution": [[1, 0], [0, 0], [0, 1], [1, 1], [1, 2]]}, {"id": "emerald", "a": [0, 2], "b": [0, 5], "solution": [[0, 2], [0, 3], [1, 3], [1, 4], [0, 4], [0, 5]]}, {"id": "indigo", "a": [1, 5], "b": [3, 4], "solution": [[1, 5], [2, 5], [3, 5], [3, 4]]}, {"id": "rose", "a": [2, 4], "b": [5, 0], "solution": [[2, 4], [2, 3], [3, 3], [3, 2], [4, 2], [4, 1], [4, 0], [5, 0]]}, {"id": "violet", "a": [5, 1], "b": [4, 5], "solution": [[5, 1], [5, 2], [5, 3], [4, 3], [4, 4], [5, 4], [5, 5], [4, 5]]}]}, {"level": 10, "tier": "Zor", "size": 7, "title": "7×7 Büyük Izgara", "pairs": [{"id": "blue", "a": [2, 4], "b": [4, 3], "solution": [[2, 4], [2, 5], [3, 5], [3, 4], [4, 4], [4, 3]]}, {"id": "amber", "a": [4, 2], "b": [1, 0], "solution": [[4, 2], [3, 2], [3, 3], [2, 3], [2, 2], [2, 1], [1, 1], [1, 0]]}, {"id": "emerald", "a": [2, 0], "b": [5, 2], "solution": [[2, 0], [3, 0], [3, 1], [4, 1], [4, 0], [5, 0], [6, 0], [6, 1], [5, 1], [5, 2]]}, {"id": "indigo", "a": [6, 2], "b": [5, 5], "solution": [[6, 2], [6, 3], [5, 3], [5, 4], [6, 4], [6, 5], [6, 6], [5, 6], [5, 5]]}, {"id": "rose", "a": [4, 5], "b": [1, 4], "solution": [[4, 5], [4, 6], [3, 6], [2, 6], [1, 6], [0, 6], [0, 5], [1, 5], [1, 4]]}, {"id": "violet", "a": [0, 4], "b": [0, 0], "solution": [[0, 4], [0, 3], [1, 3], [1, 2], [0, 2], [0, 1], [0, 0]]}]}, {"level": 11, "tier": "Zor", "size": 7, "title": "7×7 Yedi Sembol", "pairs": [{"id": "blue", "a": [3, 5], "b": [5, 6], "solution": [[3, 5], [3, 6], [4, 6], [4, 5], [5, 5], [5, 6]]}, {"id": "amber", "a": [6, 6], "b": [4, 3], "solution": [[6, 6], [6, 5], [6, 4], [5, 4], [4, 4], [4, 3]]}, {"id": "emerald", "a": [4, 2], "b": [6, 2], "solution": [[4, 2], [5, 2], [5, 3], [6, 3], [6, 2]]}, {"id": "indigo", "a": [6, 1], "b": [2, 0], "solution": [[6, 1], [6, 0], [5, 0], [5, 1], [4, 1], [4, 0], [3, 0], [2, 0]]}, {"id": "rose", "a": [2, 1], "b": [0, 3], "solution": [[2, 1], [1, 1], [1, 0], [0, 0], [0, 1], [0, 2], [1, 2], [1, 3], [0, 3]]}, {"id": "violet", "a": [0, 4], "b": [2, 5], "solution": [[0, 4], [1, 4], [1, 5], [0, 5], [0, 6], [1, 6], [2, 6], [2, 5]]}, {"id": "slate", "a": [2, 4], "b": [3, 1], "solution": [[2, 4], [3, 4], [3, 3], [2, 3], [2, 2], [3, 2], [3, 1]]}]}, {"level": 12, "tier": "Zor", "size": 7, "title": "7×7 Usta Planlama", "pairs": [{"id": "blue", "a": [6, 2], "b": [6, 6], "solution": [[6, 2], [6, 3], [6, 4], [5, 4], [5, 5], [6, 5], [6, 6]]}, {"id": "amber", "a": [5, 6], "b": [3, 3], "solution": [[5, 6], [4, 6], [4, 5], [4, 4], [3, 4], [3, 3]]}, {"id": "emerald", "a": [4, 3], "b": [2, 2], "solution": [[4, 3], [4, 2], [4, 1], [3, 1], [3, 2], [2, 2]]}, {"id": "indigo", "a": [1, 2], "b": [2, 6], "solution": [[1, 2], [1, 3], [2, 3], [2, 4], [2, 5], [3, 5], [3, 6], [2, 6]]}, {"id": "rose", "a": [1, 6], "b": [0, 2], "solution": [[1, 6], [0, 6], [0, 5], [1, 5], [1, 4], [0, 4], [0, 3], [0, 2]]}, {"id": "violet", "a": [0, 1], "b": [4, 0], "solution": [[0, 1], [0, 0], [1, 0], [1, 1], [2, 1], [2, 0], [3, 0], [4, 0]]}, {"id": "slate", "a": [5, 0], "b": [5, 3], "solution": [[5, 0], [6, 0], [6, 1], [5, 1], [5, 2], [5, 3]]}]}];
+
+      const stageEl = document.getElementById('sheet-stage');
+      const canvas = document.getElementById('board-canvas');
+      const ctx = canvas.getContext('2d');
+      const stepPillEl = document.getElementById('step-pill');
+      const stageLabelEl = document.getElementById('stage-label');
+      const guidanceBarEl = document.getElementById('guidance-bar');
+      const guidanceTextEl = document.getElementById('guidance-text');
+      const fillIndicatorEl = document.getElementById('fill-indicator');
+      const introOverlay = document.getElementById('intro-overlay');
+      const summaryOverlay = document.getElementById('summary-overlay');
+      const levelsGridEl = document.getElementById('levels-grid');
+      const startSelectedBtn = document.getElementById('start-selected-btn');
+      const finishEarlyBtn = document.getElementById('finish-early-btn');
+
+      // Persistent per-level best scores
+      let savedProgress = {};
+      try {
+        savedProgress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+      } catch (e) {
+        savedProgress = {};
+      }
+
+      let activeTier = 'Kolay';
+      let puzzleIdx = 0; // 0..11
+      let gridSize = 4;
+      let cellPx = 80;
+      let boardPx = 320;
+      let endpoints = {};
+      let paths = {};
+      let activeColor = null;
+      let reroutes = 0;
+      let hintsUsedOnLevel = 0;
+      let levelStartMs = 0;
+      let hasStartedBridge = false;
+      let hasReportedEnd = false;
+
+      // Session accumulator across multiple levels played in one sitting
+      let sessionRecords = []; // { level, tier, score, durationSec, reroutes, hints }
+
+      window.selectTier = selectTier;
+      window.openLevelSelector = openLevelSelector;
+      window.launchSelectedLevel = launchSelectedLevel;
+      window.resetBoard = resetBoard;
+      window.applyGentleHint = applyGentleHint;
+      window.advanceToNextLevel = advanceToNextLevel;
+      window.finishAndSyncSession = finishAndSyncSession;
+      window.__getFlowSolutionPixels = getFlowSolutionPixels;
+
+      // Parse URL query and hash parameters (?difficulty=Kolay|Orta|Zor&level=1..12&autostart=1)
+      const combinedQuery = window.location.search +
+        (window.location.hash.length > 1 ? (window.location.search ? '&' : '?') + window.location.hash.slice(1) : '');
+      const urlParams = new URLSearchParams(combinedQuery);
+      const rawDiff = (urlParams.get('difficulty') || '').toLowerCase();
+      if (rawDiff.includes('zor') || rawDiff === 'hard') {
+        activeTier = 'Zor';
+        puzzleIdx = 8;
+      } else if (rawDiff.includes('orta') || rawDiff === 'medium') {
+        activeTier = 'Orta';
+        puzzleIdx = 4;
+      } else if (rawDiff.includes('kolay') || rawDiff === 'easy') {
+        activeTier = 'Kolay';
+        puzzleIdx = 0;
+      } else {
+        // Default to first uncompleted level so returning patients smoothly continue where they left off
+        let firstUnfinished = PUZZLES.findIndex(p => !savedProgress[p.level]);
+        if (firstUnfinished === -1) firstUnfinished = 0;
+        puzzleIdx = firstUnfinished;
+        activeTier = PUZZLES[puzzleIdx].tier;
+      }
+
+      const explicitLvl = parseInt(urlParams.get('level') || '', 10);
+      if (explicitLvl >= 1 && explicitLvl <= PUZZLES.length) {
+        puzzleIdx = explicitLvl - 1;
+        activeTier = PUZZLES[puzzleIdx].tier;
+      }
+
+      renderTierTabs();
+      renderLevelTiles();
+      loadPuzzle(puzzleIdx, true);
+
+      if (urlParams.get('autostart') === '1') {
+        window.addEventListener('load', () => setTimeout(launchSelectedLevel, 60));
+      }
+
+      function saveBestScore(levelNum, score) {
+        const prev = savedProgress[levelNum] || 0;
+        if (score > prev) {
+          savedProgress[levelNum] = score;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(savedProgress));
+          } catch (e) {}
+        }
+      }
+
+      function selectTier(tier) {
+        activeTier = tier;
+        const firstInTier = PUZZLES.findIndex(p => p.tier === tier);
+        if (firstInTier !== -1 && PUZZLES[puzzleIdx].tier !== tier) {
+          puzzleIdx = firstInTier;
+        }
+        renderTierTabs();
+        renderLevelTiles();
+      }
+
+      function renderTierTabs() {
+        document.querySelectorAll('.tier-tab').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tier === activeTier);
+        });
+      }
+
+      function renderLevelTiles() {
+        levelsGridEl.innerHTML = '';
+        PUZZLES.forEach((p, idx) => {
+          if (p.tier !== activeTier) return;
+          const tile = document.createElement('button');
+          tile.type = 'button';
+          tile.className = 'level-tile' + (idx === puzzleIdx ? ' selected' : '');
+          const best = savedProgress[p.level];
+          const badgeHtml = best
+            ? '<span class="level-status-badge done">' + best + 'p</span>'
+            : '<span class="level-status-badge">' + p.pairs.length + ' Çift</span>';
+          tile.innerHTML =
+            '<div>' +
+              '<div class="level-tile-num">Seviye ' + p.level + ' · ' + p.title + '</div>' +
+              '<div class="level-tile-meta">' + p.size + '×' + p.size + ' Izgara · ' + p.pairs.length + ' Renk</div>' +
+            '</div>' +
+            badgeHtml;
+          tile.addEventListener('click', () => {
+            puzzleIdx = idx;
+            renderLevelTiles();
+          });
+          levelsGridEl.appendChild(tile);
+        });
+        const selPuz = PUZZLES[puzzleIdx];
+        startSelectedBtn.textContent = 'Seviye ' + selPuz.level + ' (' + selPuz.title + ') ile Başla';
+        finishEarlyBtn.style.display = sessionRecords.length > 0 ? 'block' : 'none';
+      }
+
+      function openLevelSelector() {
+        activeTier = PUZZLES[puzzleIdx].tier;
+        renderTierTabs();
+        renderLevelTiles();
+        summaryOverlay.classList.remove('visible');
+        introOverlay.classList.add('visible');
+      }
+
+      function notifyBridgeStartOnce() {
+        if (hasStartedBridge) return;
+        hasStartedBridge = true;
+        const msg = JSON.stringify({
+          type: 'GAME_START',
+          gameId: 'color-flow',
+          timestamp: new Date().toISOString()
+        });
+        if (window.NöroNestBridge && window.NöroNestBridge.onGameStart) {
+          window.NöroNestBridge.onGameStart('color-flow');
+        } else if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+          window.ReactNativeWebView.postMessage(msg);
+        }
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(msg, '*');
+        }
+      }
+
+      function launchSelectedLevel() {
+        introOverlay.classList.remove('visible');
+        summaryOverlay.classList.remove('visible');
+        notifyBridgeStartOnce();
+        loadPuzzle(puzzleIdx, false);
+      }
+
+      function getFlowSolutionPixels() {
+        const rect = canvas.getBoundingClientRect();
+        const p = PUZZLES[puzzleIdx];
+        return p.pairs.map(pair => ({
+          id: pair.id,
+          points: pair.solution.map(([r, c]) => ({
+            x: rect.left + (c + 0.5) * cellPx,
+            y: rect.top + (r + 0.5) * cellPx
+          }))
+        }));
+      }
+
+      function loadPuzzle(idx, backgroundOnly) {
+        const p = PUZZLES[idx];
+        gridSize = p.size;
+        endpoints = {};
+        paths = {};
+        p.pairs.forEach(pair => {
+          endpoints[pair.a[0] + ',' + pair.a[1]] = pair.id;
+          endpoints[pair.b[0] + ',' + pair.b[1]] = pair.id;
+          paths[pair.id] = [];
+        });
+        activeColor = null;
+        reroutes = 0;
+        hintsUsedOnLevel = 0;
+        if (!backgroundOnly) {
+          levelStartMs = performance.now();
+        }
+        stageLabelEl.textContent = 'Seviye ' + p.level + ' / ' + PUZZLES.length + ' · ' + p.tier + ' (' + p.size + '×' + p.size + ')';
+        setGuidance('Bir renk noktasından başlayıp aynı renk ve şekle sahip eşine kesintisiz yol çizin.', 'normal');
+        resizeBoard();
+        updateProgressUI();
+      }
+
+      function setGuidance(text, mode) {
+        guidanceTextEl.textContent = text;
+        guidanceBarEl.classList.remove('hint-active', 'warn-active');
+        if (mode === 'hint') guidanceBarEl.classList.add('hint-active');
+        else if (mode === 'warn') guidanceBarEl.classList.add('warn-active');
+      }
+
+      function resetBoard() {
+        Object.keys(paths).forEach(k => { paths[k] = []; });
+        activeColor = null;
+        setGuidance('Tahta temizlendi · İstediğiniz renk çiftinden yeniden başlayabilirsiniz.', 'normal');
+        drawBoard();
+        updateProgressUI();
+      }
+
+      function applyGentleHint() {
+        if (introOverlay.classList.contains('visible') || summaryOverlay.classList.contains('visible')) return;
+        const p = PUZZLES[puzzleIdx];
+        // Find first pair that isn't already matching its true solution
+        let targetPair = p.pairs.find(pr => !isPairComplete(pr.id));
+        if (!targetPair) {
+          // All pairs connected, but maybe some cells left empty due to non-Hamiltonian route
+          targetPair = p.pairs.find(pr => JSON.stringify(paths[pr.id]) !== JSON.stringify(pr.solution));
+        }
+        if (!targetPair) return;
+
+        hintsUsedOnLevel++;
+        const solCells = new Set(targetPair.solution.map(([r, c]) => r + ',' + c));
+
+        // Truncate any other color paths crossing the hinted solution cells
+        for (const [cid, arr] of Object.entries(paths)) {
+          if (cid === targetPair.id || !arr.length) continue;
+          const clashIdx = arr.findIndex(([r, c]) => solCells.has(r + ',' + c));
+          if (clashIdx !== -1) {
+            paths[cid] = arr.slice(0, clashIdx);
+          }
+        }
+
+        paths[targetPair.id] = targetPair.solution.map(([r, c]) => [r, c]);
+        activeColor = null;
+        drawBoard();
+        updateProgressUI();
+
+        const pName = PALETTE[targetPair.id].name;
+        if (checkBoardSolved()) {
+          setTimeout(completeCurrentLevel, 360);
+        } else {
+          setGuidance('İpucu uygulandı: ' + pName + ' hattın doğru rotası yerleştirildi.', 'hint');
+        }
+      }
+
+      function resizeBoard() {
+        const rect = stageEl.getBoundingClientRect();
+        const maxBoard = gridSize >= 7 ? 490 : (gridSize === 6 ? 468 : 440);
+        const avail = Math.min(rect.width - 28, rect.height - 28, maxBoard);
+        boardPx = Math.max(252, Math.floor(avail / gridSize) * gridSize);
+        cellPx = boardPx / gridSize;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.style.width = boardPx + 'px';
+        canvas.style.height = boardPx + 'px';
+        canvas.width = Math.floor(boardPx * dpr);
+        canvas.height = Math.floor(boardPx * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawBoard();
+      }
+      window.addEventListener('resize', resizeBoard);
+
+      function isPairComplete(colorId) {
+        const path = paths[colorId];
+        if (!path || path.length < 2) return false;
+        const first = path[0][0] + ',' + path[0][1];
+        const last = path[path.length - 1][0] + ',' + path[path.length - 1][1];
+        return first !== last && endpoints[first] === colorId && endpoints[last] === colorId;
+      }
+
+      function countCompletedPairs() {
+        return PUZZLES[puzzleIdx].pairs.filter(p => isPairComplete(p.id)).length;
+      }
+
+      function getFilledPercentage() {
+        const filledSet = new Set();
+        Object.values(paths).forEach(arr => arr.forEach(([r, c]) => filledSet.add(r + ',' + c)));
+        return Math.round((filledSet.size / (gridSize * gridSize)) * 100);
+      }
+
+      function checkBoardSolved() {
+        const total = PUZZLES[puzzleIdx].pairs.length;
+        return countCompletedPairs() === total && getFilledPercentage() === 100;
+      }
+
+      function updateProgressUI() {
+        const total = PUZZLES[puzzleIdx].pairs.length;
+        const done = countCompletedPairs();
+        const pct = getFilledPercentage();
+        stepPillEl.textContent = done + ' / ' + total + ' Eşleşme';
+        fillIndicatorEl.textContent = 'Alan: %' + pct;
+      }
+
+      function cellFromEvent(ev) {
+        const rect = canvas.getBoundingClientRect();
+        const c = Math.floor((ev.clientX - rect.left) / cellPx);
+        const r = Math.floor((ev.clientY - rect.top) / cellPx);
+        if (r < 0 || r >= gridSize || c < 0 || c >= gridSize) return null;
+        return [r, c];
+      }
+
+      function findOwnerOfCell(r, c) {
+        for (const [cid, arr] of Object.entries(paths)) {
+          const idx = arr.findIndex(pt => pt[0] === r && pt[1] === c);
+          if (idx !== -1) return { colorId: cid, index: idx };
+        }
+        return null;
+      }
+
+      function canStepInto(colorId, r, c) {
+        const ep = endpoints[r + ',' + c];
+        return !ep || ep === colorId;
+      }
+
+      function tryAdvancePathTo(r, c) {
+        if (!activeColor) return;
+        const curPath = paths[activeColor];
+        if (!curPath || curPath.length === 0) return;
+
+        const last = curPath[curPath.length - 1];
+        if (last[0] === r && last[1] === c) return;
+
+        // Backtracking along own path
+        const existingSelfIdx = curPath.findIndex(pt => pt[0] === r && pt[1] === c);
+        if (existingSelfIdx !== -1) {
+          paths[activeColor] = curPath.slice(0, existingSelfIdx + 1);
+          drawBoard();
+          updateProgressUI();
+          return;
+        }
+
+        if (isPairComplete(activeColor)) return;
+
+        const dr = Math.abs(last[0] - r);
+        const dc = Math.abs(last[1] - c);
+
+        // Tremor-friendly L-corner assist when finger cuts slightly diagonally across 1 corner
+        if (dr === 1 && dc === 1) {
+          const cand1 = [last[0], c];
+          const cand2 = [r, last[1]];
+          const c1Free = canStepInto(activeColor, cand1[0], cand1[1]) && !findOwnerOfCell(cand1[0], cand1[1]) && !endpoints[cand1[0] + ',' + cand1[1]];
+          const c2Free = canStepInto(activeColor, cand2[0], cand2[1]) && !findOwnerOfCell(cand2[0], cand2[1]) && !endpoints[cand2[0] + ',' + cand2[1]];
+          if (c1Free && canStepInto(activeColor, r, c)) {
+            curPath.push(cand1);
+          } else if (c2Free && canStepInto(activeColor, r, c)) {
+            curPath.push(cand2);
+          } else {
+            return;
+          }
+        } else if (dr + dc !== 1) {
+          return;
+        }
+
+        if (!canStepInto(activeColor, r, c)) return;
+
+        const other = findOwnerOfCell(r, c);
+        if (other && other.colorId !== activeColor) {
+          reroutes++;
+          paths[other.colorId] = paths[other.colorId].slice(0, other.index);
+        }
+
+        curPath.push([r, c]);
+        drawBoard();
+        updateProgressUI();
+
+        if (isPairComplete(activeColor)) {
+          const pName = PALETTE[activeColor].name;
+          activeColor = null;
+          const total = PUZZLES[puzzleIdx].pairs.length;
+          const done = countCompletedPairs();
+          if (done === total) {
+            if (getFilledPercentage() === 100) {
+              setTimeout(completeCurrentLevel, 340);
+            } else {
+              setGuidance('Tüm çiftler bağlandı ancak boş kareler kaldı — lütfen tüm kareleri dolduracak şekilde rotayı genişletin.', 'warn');
+            }
+          } else {
+            setGuidance(pName + ' hattı tamamlandı · Kalan renk çiftlerini birleştirin.', 'normal');
+          }
+        }
+      }
+
+      canvas.addEventListener('pointerdown', ev => {
+        if (introOverlay.classList.contains('visible') || summaryOverlay.classList.contains('visible')) return;
+        const cell = cellFromEvent(ev);
+        if (!cell) return;
+        const [r, c] = cell;
+        const epColor = endpoints[r + ',' + c];
+        if (epColor) {
+          activeColor = epColor;
+          paths[activeColor] = [[r, c]];
+          drawBoard();
+          updateProgressUI();
+          return;
+        }
+        const owner = findOwnerOfCell(r, c);
+        if (owner) {
+          activeColor = owner.colorId;
+          paths[activeColor] = paths[activeColor].slice(0, owner.index + 1);
+          drawBoard();
+          updateProgressUI();
+        }
+      });
+
+      canvas.addEventListener('pointermove', ev => {
+        if (!activeColor) return;
+        const cell = cellFromEvent(ev);
+        if (!cell) return;
+        tryAdvancePathTo(cell[0], cell[1]);
+      });
+
+      window.addEventListener('pointerup', () => { activeColor = null; });
+      window.addEventListener('pointercancel', () => { activeColor = null; });
+
+      function drawSymbol(shape, cx, cy, size) {
+        ctx.save();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = Math.max(2, size * 0.22);
+        ctx.lineCap = 'round';
+        if (shape === 'circle') {
+          ctx.beginPath();
+          ctx.arc(cx, cy, size * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (shape === 'square') {
+          const s = size * 0.74;
+          ctx.fillRect(cx - s / 2, cy - s / 2, s, s);
+        } else if (shape === 'triangle') {
+          const r = size * 0.52;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - r);
+          ctx.lineTo(cx + r * 0.92, cy + r * 0.75);
+          ctx.lineTo(cx - r * 0.92, cy + r * 0.75);
+          ctx.closePath();
+          ctx.fill();
+        } else if (shape === 'diamond') {
+          const r = size * 0.54;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - r);
+          ctx.lineTo(cx + r, cy);
+          ctx.lineTo(cx, cy + r);
+          ctx.lineTo(cx - r, cy);
+          ctx.closePath();
+          ctx.fill();
+        } else if (shape === 'plus') {
+          const r = size * 0.46;
+          ctx.beginPath();
+          ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy);
+          ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r);
+          ctx.stroke();
+        } else if (shape === 'ring') {
+          ctx.beginPath();
+          ctx.arc(cx, cy, size * 0.42, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (shape === 'cross') {
+          const r = size * 0.38;
+          ctx.beginPath();
+          ctx.moveTo(cx - r, cy - r); ctx.lineTo(cx + r, cy + r);
+          ctx.moveTo(cx + r, cy - r); ctx.lineTo(cx - r, cy + r);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawBoard() {
+        ctx.clearRect(0, 0, boardPx, boardPx);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, boardPx, boardPx);
+
+        for (const [cid, arr] of Object.entries(paths)) {
+          if (!arr || arr.length < 2) continue;
+          ctx.fillStyle = PALETTE[cid].tint;
+          arr.forEach(([r, c]) => {
+            ctx.fillRect(c * cellPx + 1, r * cellPx + 1, cellPx - 2, cellPx - 2);
+          });
+        }
+
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1.2;
+        for (let i = 0; i <= gridSize; i++) {
+          const pos = i * cellPx;
+          ctx.beginPath(); ctx.moveTo(pos, 0); ctx.lineTo(pos, boardPx); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, pos); ctx.lineTo(boardPx, pos); ctx.stroke();
+        }
+
+        for (const [cid, arr] of Object.entries(paths)) {
+          if (!arr || arr.length < 2) continue;
+          ctx.save();
+          ctx.strokeStyle = PALETTE[cid].hex;
+          ctx.lineWidth = Math.max(12, cellPx * 0.28);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo((arr[0][1] + 0.5) * cellPx, (arr[0][0] + 0.5) * cellPx);
+          for (let i = 1; i < arr.length; i++) {
+            ctx.lineTo((arr[i][1] + 0.5) * cellPx, (arr[i][0] + 0.5) * cellPx);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const epRadius = Math.max(15, cellPx * 0.32);
+        PUZZLES[puzzleIdx].pairs.forEach(pair => {
+          const style = PALETTE[pair.id];
+          const done = isPairComplete(pair.id);
+          [pair.a, pair.b].forEach(([r, c]) => {
+            const cx = (c + 0.5) * cellPx;
+            const cy = (r + 0.5) * cellPx;
+            if (done) {
+              ctx.beginPath();
+              ctx.arc(cx, cy, epRadius + 4, 0, Math.PI * 2);
+              ctx.fillStyle = style.tint;
+              ctx.fill();
+            }
+            ctx.beginPath();
+            ctx.arc(cx, cy, epRadius, 0, Math.PI * 2);
+            ctx.fillStyle = style.hex;
+            ctx.fill();
+            ctx.lineWidth = 2.4;
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.stroke();
+            drawSymbol(style.shape, cx, cy, epRadius * 0.78);
+          });
+        });
+      }
+
+      function computeSessionAggregateScore() {
+        if (sessionRecords.length === 0) return 85;
+        const avg = sessionRecords.reduce((s, r) => s + r.score, 0) / sessionRecords.length;
+        // Small progressive bonus (+2 per extra completed level, capped at 100)
+        const progressionBonus = Math.min(8, (sessionRecords.length - 1) * 2);
+        return Math.max(45, Math.min(100, Math.round(avg + progressionBonus)));
+      }
+
+      function completeCurrentLevel() {
+        const p = PUZZLES[puzzleIdx];
+        const sec = Math.max(1, (performance.now() - levelStartMs) / 1000);
+        const fillPct = getFilledPercentage();
+        const idealTimeThreshold = p.size * p.size * 1.1;
+        const timePenalty = Math.max(0, (sec - idealTimeThreshold) * 0.45);
+        const levelScore = Math.max(
+          45,
+          Math.min(100, Math.round(100 - reroutes * 2.5 - hintsUsedOnLevel * 6 - timePenalty))
+        );
+
+        saveBestScore(p.level, levelScore);
+        sessionRecords.push({
+          level: p.level,
+          tier: p.tier,
+          grid: p.size + 'x' + p.size,
+          score: levelScore,
+          durationSec: Number(sec.toFixed(1)),
+          reroutes,
+          hints: hintsUsedOnLevel
+        });
+
+        const aggScore = computeSessionAggregateScore();
+        if (window.NöroNestBridge && window.NöroNestBridge.onProgressUpdate) {
+          window.NöroNestBridge.onProgressUpdate('color-flow', (puzzleIdx + 1) / PUZZLES.length, aggScore);
+        }
+
+        document.getElementById('sum-eyebrow').textContent = 'Seviye ' + p.level + ' / ' + PUZZLES.length + ' Tamamlandı';
+        document.getElementById('sum-title').textContent = p.title + ' Çözüldü';
+        document.getElementById('sum-score').textContent = String(aggScore);
+        document.getElementById('sum-score-label').textContent =
+          sessionRecords.length > 1 ? 'Ortalama Seans Skoru' : 'Seviye Planlama Skoru';
+        document.getElementById('sum-session-sub').textContent =
+          'Bu seansta ' + sessionRecords.length + ' seviye tamamlandı (Son seviye: ' + levelScore + 'p)';
+        document.getElementById('sum-time').textContent = sec.toFixed(1) + ' sn';
+        document.getElementById('sum-reroutes').textContent = String(reroutes);
+        document.getElementById('sum-fill').textContent = '%' + fillPct;
+
+        const nextBtn = document.getElementById('next-level-btn');
+        const saveBtn = document.getElementById('save-session-btn');
+
+        const isEndOfTier = (p.level % 4 === 0);
+        const hasMoreLevels = puzzleIdx + 1 < PUZZLES.length;
+
+        if (!hasMoreLevels) {
+          document.getElementById('sum-desc').textContent =
+            'Tebrikler! 12 seviyenin tamamını bitirdiniz. Skorunuzu kaydederek egzersizi tamamlayabilirsiniz.';
+          nextBtn.textContent = 'Egzersizi Tamamla ve Skoru Kaydet';
+          nextBtn.onclick = finishAndSyncSession;
+          saveBtn.style.display = 'none';
+        } else if (isEndOfTier) {
+          const nxt = PUZZLES[puzzleIdx + 1];
+          document.getElementById('sum-desc').textContent =
+            p.tier + ' kademesindeki tüm seviyeleri tamamladınız. Skorunuzu şimdi kaydedebilir veya ' +
+            nxt.tier + ' kademesine (' + nxt.size + '×' + nxt.size + ') geçebilirsiniz.';
+          nextBtn.textContent = 'Seansı Tamamla ve Skoru Kaydet';
+          nextBtn.onclick = finishAndSyncSession;
+          saveBtn.style.display = 'block';
+          saveBtn.textContent = 'Üst Kademeye Devam Et (Seviye ' + nxt.level + ' · ' + nxt.tier + ')';
+          saveBtn.onclick = advanceToNextLevel;
+        } else {
+          const nxt = PUZZLES[puzzleIdx + 1];
+          document.getElementById('sum-desc').textContent =
+            'Tüm renk çiftlerini kesişimsiz birleştirdiniz. Artan zorlukta sıradaki seviyeye devam edebilir veya mevcut skorunuzu kaydedebilirsiniz.';
+          nextBtn.textContent = 'Sonraki Seviyeye Geç (Seviye ' + nxt.level + ' · ' + nxt.size + '×' + nxt.size + ')';
+          nextBtn.onclick = advanceToNextLevel;
+          saveBtn.style.display = 'block';
+          saveBtn.textContent = 'Egzersizi Bitir ve Skoru Kaydet';
+          saveBtn.onclick = finishAndSyncSession;
+        }
+
+        summaryOverlay.classList.add('visible');
+      }
+
+      function advanceToNextLevel() {
+        if (puzzleIdx + 1 >= PUZZLES.length) {
+          finishAndSyncSession();
+          return;
+        }
+        puzzleIdx++;
+        activeTier = PUZZLES[puzzleIdx].tier;
+        summaryOverlay.classList.remove('visible');
+        loadPuzzle(puzzleIdx, false);
+      }
+
+      function finishAndSyncSession() {
+        if (hasReportedEnd) return;
+        hasReportedEnd = true;
+
+        const finalScore = computeSessionAggregateScore();
+        const totalSec = Math.max(
+          1,
+          Math.round(sessionRecords.reduce((s, r) => s + r.durationSec, 0))
+        );
+        const maxLvl = sessionRecords.reduce((m, r) => Math.max(m, r.level), PUZZLES[puzzleIdx].level);
+
+        const payload = JSON.stringify({
+          type: 'GAME_END',
+          gameId: 'color-flow',
+          score: finalScore,
+          level: maxLvl,
+          result: 'completed',
+          duration: totalSec,
+          timestamp: new Date().toISOString(),
+          clinicalMetrics: {
+            levelsCompletedCount: sessionRecords.length,
+            highestLevelReached: maxLvl,
+            totalReroutes: sessionRecords.reduce((s, r) => s + r.reroutes, 0),
+            totalHintsUsed: sessionRecords.reduce((s, r) => s + r.hints, 0),
+            levelsDetail: sessionRecords
+          }
+        });
+
+        if (window.NöroNestBridge && window.NöroNestBridge.onGameEnd) {
+          window.NöroNestBridge.onGameEnd('color-flow', finalScore, maxLvl, 'completed', totalSec);
+        } else if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+          window.ReactNativeWebView.postMessage(payload);
+        }
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(payload, '*');
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
