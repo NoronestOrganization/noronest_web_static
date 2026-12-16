@@ -93,6 +93,7 @@
     "exclude": ["/unitygames/*", "/img/*", "/icons/*", "/games/*", "/doktor/*", "/app/*", "/public/*", "/*.png", "/*.html", "/privacy", "/terms", "/data-deletion", "/contact"]
   },
   "mimeTypes": {
-    ".unityweb": "application/octet-stream"
+    ".unityweb": "application/octet-stream",
+    ".ttf": "font/ttf"
   }
 }
