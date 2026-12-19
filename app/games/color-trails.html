@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Renkli İz Sürme — NöroNest</title>
+  <style>
+    :root {
+      --nn-primary: #0093D0;
+      --nn-primary-dark: #0284C7;
+      --nn-primary-surface: #F0F9FF;
+      --nn-amber: #D97706;
+      --nn-amber-surface: #FFFBEB;
+      --nn-amber-ink: #92400E;
+      --nn-success: #0D9488;
+      --nn-success-surface: #CCFBF1;
+      --nn-bg: #F8FAFB;
+      --nn-surface: #FFFFFF;
+      --nn-border: #E2E8F0;
+      --nn-border-strong: #CBD5E1;
+      --nn-ink: #0F172A;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--nn-bg);
+      color: var(--nn-ink);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 14px 16px;
+      gap: 10px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .level-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 16px;
+      min-height: 48px;
+      border-radius: 14px;
+      background: var(--nn-surface);
+      border: 1.5px solid var(--nn-border);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--nn-ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .actions-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 10px 18px;
+      border-radius: 14px;
+      border: 1.5px solid var(--nn-border-strong);
+      background: var(--nn-surface);
+      color: var(--nn-ink);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.97);
+    }
+
+    .action-btn.hint-btn {
+      border-color: #7DD3FC;
+      background: var(--nn-primary-surface);
+      color: var(--nn-primary-dark);
+    }
+
+    .prompt-line {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--nn-ink);
+      padding: 6px 14px;
+      border-radius: 12px;
+      line-height: 1.3;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .prompt-line.gentle-nudge {
+      background: var(--nn-amber-surface);
+      color: var(--nn-amber-ink);
+      border: 1.5px solid #FDE68A;
+    }
+
+    .sheet-stage {
+      position: relative;
+      flex: 1;
+      min-height: 300px;
+      background: var(--nn-surface);
+      background-image: radial-gradient(#E2E8F0 1px, transparent 1px);
+      background-size: 24px 24px;
+      border: 1.5px solid var(--nn-border);
+      border-radius: 22px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+
+    #ct-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .done-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: rgba(248, 250, 251, 0.84);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .done-backdrop.visible {
+      display: flex;
+    }
+
+    .done-card {
+      width: 100%;
+      max-width: 310px;
+      background: var(--nn-surface);
+      border: 1.5px solid var(--nn-border);
+      border-radius: 24px;
+      padding: 28px 24px 24px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.10);
+    }
+
+    .check-circle {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: var(--nn-success-surface);
+      color: var(--nn-success);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .done-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--nn-ink);
+      margin-bottom: 22px;
+      letter-spacing: -0.3px;
+    }
+
+    .next-btn {
+      width: 100%;
+      min-height: 58px;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 16px;
+      background: var(--nn-primary);
+      color: #FFFFFF;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 147, 208, 0.25);
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .next-btn:hover {
+      background: var(--nn-primary-dark);
+    }
+
+    .next-btn:active {
+      transform: scale(0.98);
+    }
+
+    @media (max-width: 420px) {
+      .app-shell {
+        padding: 10px 10px 12px;
+        gap: 8px;
+      }
+      .level-badge {
+        font-size: 16px;
+        padding: 8px 13px;
+      }
+      .action-btn {
+        font-size: 15px;
+        padding: 8px 14px;
+      }
+      .prompt-line {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="level-badge" id="level-badge">1 / 12</div>
+
+      <div class="actions-group">
+        <button type="button" class="action-btn hint-btn" onclick="applyGentleHint()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18h6"></path>
+            <path d="M10 22h4"></path>
+            <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path>
+          </svg>
+          <span>İpucu</span>
+        </button>
+
+        <button type="button" class="action-btn" onclick="resetBoard()">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Sil</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="prompt-line" id="prompt-line">Renk değiştirerek: 1, 2, 3...</div>
+
+    <main class="sheet-stage" id="sheet-stage">
+      <canvas id="ct-canvas"></canvas>
+
+      <div class="done-backdrop" id="done-overlay">
+        <div class="done-card">
+          <div class="check-circle" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <h2 class="done-title" id="done-title">Harika!</h2>
+          <button type="button" class="next-btn" id="next-btn" onclick="advanceToNextLevel()">Devam Et</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'noronest_colortrails_progress_v1';
+      const DEFAULT_PROMPT = 'Renk değiştirerek: 1, 2, 3...';
+      const LEVELS = [{"level": 1, "targetCount": 5, "nodes": [{"num": 1, "color": "blue", "isTarget": true, "targetOrder": 0, "x": 0.7809, "y": 0.3515}, {"num": 2, "color": "amber", "isTarget": true, "targetOrder": 1, "x": 0.5092, "y": 0.3925}, {"num": 3, "color": "blue", "isTarget": true, "targetOrder": 2, "x": 0.1925, "y": 0.1495}, {"num": 4, "color": "amber", "isTarget": true, "targetOrder": 3, "x": 0.169, "y": 0.4244}, {"num": 5, "color": "blue", "isTarget": true, "targetOrder": 4, "x": 0.29, "y": 0.8078}]}, {"level": 2, "targetCount": 6, "nodes": [{"num": 1, "color": "blue", "isTarget": true, "targetOrder": 0, "x": 0.6788, "y": 0.6499}, {"num": 2, "color": "amber", "isTarget": true, "targetOrder": 1, "x": 0.8106, "y": 0.3268}, {"num": 3, "color": "blue", "isTarget": true, "targetOrder": 2, "x": 0.4288, "y": 0.131}, {"num": 4, "color": "amber", "isTarget": true, "targetOrder": 3, "x": 0.3085, "y": 0.3625}, {"num": 5, "color": "blue", "isTarget": true, "targetOrder": 4, "x": 0.3305, "y": 0.7683}, {"num": 6, "color": "amber", "isTarget": true, "targetOrder": 5, "x": 0.136, "y": 0.5789}]}, {"level": 3, "targetCount": 8, "nodes": [{"num": 1, "color": "blue", "isTarget": true, "targetOrder": 0, "x": 0.2445, "y": 0.3424}, {"num": 2, "color": "amber", "isTarget": true, "targetOrder": 1, "x": 0.4051, "y": 0.1797}, {"num": 3, "color": "blue", "isTarget": true, "targetOrder": 2, "x": 0.6579, "y": 0.1437}, {"num": 4, "color": "amber", "isTarget": true, "targetOrder": 3, "x": 0.8505, "y": 0.2075}, {"num": 5, "color": "blue", "isTarget": true, "targetOrder": 4, "x": 0.6824, "y": 0.4307}, {"num": 6, "color": "amber", "isTarget": true, "targetOrder": 5, "x": 0.517, "y": 0.6024}, {"num": 7, "color": "blue", "isTarget": true, "targetOrder": 6, "x": 0.8578, "y": 0.5769}, {"num": 8, "color": "amber", "isTarget": true, "targetOrder": 7, "x": 0.5755, "y": 0.7939}]}, {"level": 4, "targetCount": 6, "nodes": [{"num": 1, "color": "blue", "isTarget": true, "targetOrder": 0, "x": 0.8698, "y": 0.8463}, {"num": 2, "color": "amber", "isTarget": true, "targetOrder": 1, "x": 0.751, "y": 0.6802}, {"num": 3, "color": "blue", "isTarget": true, "targetOrder": 2, "x": 0.4607, "y": 0.7579}, {"num": 4, "color": "amber", "isTarget": true, "targetOrder": 3, "x": 0.4872, "y": 0.3877}, {"num": 5, "color": "blue", "isTarget": true, "targetOrder": 4, "x": 0.7627, "y": 0.2787}, {"num": 6, "color": "amber", "isTarget": true, "targetOrder": 5, "x": 0.8523, "y": 0.4589}, {"num": 2, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.1808, "y": 0.8079}, {"num": 3, "color": "amber", "isTarget": false, "targetOrder": -1, "x": 0.1854, "y": 0.3428}]}, {"level": 5, "targetCount": 7, "nodes": [{"num": 1, "color": "blue", "isTarget": true, "targetOrder": 0, "x": 0.3686, "y": 0.2361}, {"num": 2, "color": "amber", "isTarget": true, "targetOrder": 1, "x": 0.1988, "y": 0.6004}, {"num": 3, "color": "blue", "isTarget": true, "targetOrder": 2, "x": 0.4526, "y": 0.5428}, {"num": 4, "color": "amber", "isTarget": true, "targetOrder": 3, "x": 0.3035, "y": 0.7725}, {"num": 5, "color": "blue", "isTarget": true, "targetOrder": 4, "x": 0.7244, "y": 0.8084}, {"num": 6, "color": "amber", "isTarget": true, "targetOrder": 5, "x": 0.7765, "y": 0.5463}, {"num": 7, "color": "blue", "isTarget": true, "targetOrder": 6, "x": 0.5818, "y": 0.3418}, {"num": 2, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.7562, "y": 0.1625}, {"num": 4, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.6158, "y": 0.6358}, {"num": 5, "color": "amber", "isTarget": false, "targetOrder": -1, "x": 0.1458, "y": 0.8651}]}, {"level": 6, "targetCount": 8, "nodes": [{"num": 1, "color": "blue", "isTarget": true, "targetOrder": 0, "x": 0.1787, "y": 0.621}, {"num": 2, "color": "amber", "isTarget": true, "targetOrder": 1, "x": 0.226, "y": 0.2209}, {"num": 3, "color": "blue", "isTarget": true, "targetOrder": 2, "x": 0.502, "y": 0.3719}, {"num": 4, "color": "amber", "isTarget": true, "targetOrder": 3, "x": 0.6333, "y": 0.1476}, {"num": 5, "color": "blue", "isTarget": true, "targetOrder": 4, "x": 0.7543, "y": 0.5116}, {"num": 6, "color": "amber", "isTarget": true, "targetOrder": 5, "x": 0.5202, "y": 0.6878}, {"num": 7, "color": "blue", "isTarget": true, "targetOrder": 6, "x": 0.3651, "y": 0.8257}, {"num": 8, "color": "amber", "isTarget": true, "targetOrder": 7, "x": 0.6475, "y": 0.8268}, {"num": 3, "color": "amber", "isTarget": false, "targetOrder": -1, "x": 0.3922, "y": 0.137}, {"num": 5, "color": "amber", "isTarget": false, "targetOrder": -1, "x": 0.8528, "y": 0.7079}, {"num": 6, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.7996, "y": 0.2242}]}, {"level": 7, "targetCount": 8, "nodes": [{"num": 1, "color": "blue", "isTarget": true, "targetOrder": 0, "x": 0.8209, "y": 0.2928}, {"num": 2, "color": "amber", "isTarget": true, "targetOrder": 1, "x": 0.4752, "y": 0.2816}, {"num": 3, "color": "blue", "isTarget": true, "targetOrder": 2, "x": 0.7337, "y": 0.5044}, {"num": 4, "color": "amber", "isTarget": true, "targetOrder": 3, "x": 0.6873, "y": 0.669}, {"num": 5, "color": "blue", "isTarget": true, "targetOrder": 4, "x": 0.5467, "y": 0.8197}, {"num": 6, "color": "amber", "isTarget": true, "targetOrder": 5, "x": 0.5528, "y": 0.4879}, {"num": 7, "color": "blue", "isTarget": true, "targetOrder": 6, "x": 0.3839, "y": 0.4454}, {"num": 8, "color": "amber", "isTarget": true, "targetOrder": 7, "x": 0.282, "y": 0.7752}, {"num": 2, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.2303, "y": 0.338}, {"num": 4, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.2314, "y": 0.5481}, {"num": 6, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.7067, "y": 0.1314}, {"num": 7, "color": "amber", "isTarget": false, "targetOrder": -1, "x": 0.8656, "y": 0.7473}]}, {"level": 8, "targetCount": 9, "nodes": [{"num": 1, "color": "blue", "isTarget": true, "targetOrder": 0, "x": 0.4088, "y": 0.3505}, {"num": 2, "color": "amber", "isTarget": true, "targetOrder": 1, "x": 0.3115, "y": 0.5729}, {"num": 3, "color": "blue", "isTarget": true, "targetOrder": 2, "x": 0.2476, "y": 0.3748}, {"num": 4, "color": "amber", "isTarget": true, "targetOrder": 3, "x": 0.3262, "y": 0.2215}, {"num": 5, "color": "blue", "isTarget": true, "targetOrder": 4, "x": 0.1413, "y": 0.2544}, {"num": 6, "color": "amber", "isTarget": true, "targetOrder": 5, "x": 0.1506, "y": 0.5588}, {"num": 7, "color": "blue", "isTarget": true, "targetOrder": 6, "x": 0.308, "y": 0.8175}, {"num": 8, "color": "amber", "isTarget": true, "targetOrder": 7, "x": 0.6075, "y": 0.5926}, {"num": 9, "color": "blue", "isTarget": true, "targetOrder": 8, "x": 0.8418, "y": 0.5363}, {"num": 3, "color": "amber", "isTarget": false, "targetOrder": -1, "x": 0.5686, "y": 0.8283}, {"num": 4, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.5431, "y": 0.1773}, {"num": 6, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.7923, "y": 0.8407}, {"num": 8, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.72, "y": 0.1867}]}, {"level": 9, "targetCount": 10, "nodes": [{"num": 1, "color": "blue", "isTarget": true, "targetOrder": 0, "x": 0.1639, "y": 0.51}, {"num": 2, "color": "amber", "isTarget": true, "targetOrder": 1, "x": 0.2814, "y": 0.7609}, {"num": 3, "color": "blue", "isTarget": true, "targetOrder": 2, "x": 0.4429, "y": 0.6847}, {"num": 4, "color": "amber", "isTarget": true, "targetOrder": 3, "x": 0.3911, "y": 0.4653}, {"num": 5, "color": "blue", "isTarget": true, "targetOrder": 4, "x": 0.6113, "y": 0.6368}, {"num": 6, "color": "amber", "isTarget": true, "targetOrder": 5, "x": 0.7166, "y": 0.7837}, {"num": 7, "color": "blue", "isTarget": true, "targetOrder": 6, "x": 0.7565, "y": 0.4263}, {"num": 8, "color": "amber", "isTarget": true, "targetOrder": 7, "x": 0.7323, "y": 0.147}, {"num": 9, "color": "blue", "isTarget": true, "targetOrder": 8, "x": 0.4534, "y": 0.1622}, {"num": 10, "color": "amber", "isTarget": true, "targetOrder": 9, "x": 0.2286, "y": 0.3271}, {"num": 2, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.5171, "y": 0.3077}, {"num": 5, "color": "amber", "isTarget": false, "targetOrder": -1, "x": 0.8684, "y": 0.734}, {"num": 7, "color": "amber", "isTarget": false, "targetOrder": -1, "x": 0.5577, "y": 0.7911}, {"num": 9, "color": "amber", "isTarget": false, "targetOrder": -1, "x": 0.5811, "y": 0.4627}]}, {"level": 10, "targetCount": 10, "nodes": [{"num": 1, "color": "blue", "isTarget": true, "targetOrder": 0, "x": 0.3747, "y": 0.5052}, {"num": 2, "color": "amber", "isTarget": true, "targetOrder": 1, "x": 0.419, "y": 0.6748}, {"num": 3, "color": "blue", "isTarget": true, "targetOrder": 2, "x": 0.6914, "y": 0.6266}, {"num": 4, "color": "amber", "isTarget": true, "targetOrder": 3, "x": 0.602, "y": 0.8333}, {"num": 5, "color": "blue", "isTarget": true, "targetOrder": 4, "x": 0.8525, "y": 0.7466}, {"num": 6, "color": "amber", "isTarget": true, "targetOrder": 5, "x": 0.7701, "y": 0.4327}, {"num": 7, "color": "blue", "isTarget": true, "targetOrder": 6, "x": 0.8404, "y": 0.2594}, {"num": 8, "color": "amber", "isTarget": true, "targetOrder": 7, "x": 0.657, "y": 0.2182}, {"num": 9, "color": "blue", "isTarget": true, "targetOrder": 8, "x": 0.3329, "y": 0.1988}, {"num": 10, "color": "amber", "isTarget": true, "targetOrder": 9, "x": 0.2382, "y": 0.407}, {"num": 2, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.4489, "y": 0.8303}, {"num": 4, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.1983, "y": 0.7101}, {"num": 6, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.5306, "y": 0.403}, {"num": 8, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.1408, "y": 0.2332}, {"num": 9, "color": "amber", "isTarget": false, "targetOrder": -1, "x": 0.1422, "y": 0.8573}]}, {"level": 11, "targetCount": 11, "nodes": [{"num": 1, "color": "blue", "isTarget": true, "targetOrder": 0, "x": 0.5579, "y": 0.3986}, {"num": 2, "color": "amber", "isTarget": true, "targetOrder": 1, "x": 0.7032, "y": 0.2129}, {"num": 3, "color": "blue", "isTarget": true, "targetOrder": 2, "x": 0.8433, "y": 0.1515}, {"num": 4, "color": "amber", "isTarget": true, "targetOrder": 3, "x": 0.8214, "y": 0.4249}, {"num": 5, "color": "blue", "isTarget": true, "targetOrder": 4, "x": 0.7639, "y": 0.7319}, {"num": 6, "color": "amber", "isTarget": true, "targetOrder": 5, "x": 0.6094, "y": 0.8647}, {"num": 7, "color": "blue", "isTarget": true, "targetOrder": 6, "x": 0.388, "y": 0.7381}, {"num": 8, "color": "amber", "isTarget": true, "targetOrder": 7, "x": 0.4034, "y": 0.586}, {"num": 9, "color": "blue", "isTarget": true, "targetOrder": 8, "x": 0.1433, "y": 0.568}, {"num": 10, "color": "amber", "isTarget": true, "targetOrder": 9, "x": 0.1496, "y": 0.3977}, {"num": 11, "color": "blue", "isTarget": true, "targetOrder": 10, "x": 0.3524, "y": 0.2236}, {"num": 3, "color": "amber", "isTarget": false, "targetOrder": -1, "x": 0.2318, "y": 0.8421}, {"num": 5, "color": "amber", "isTarget": false, "targetOrder": -1, "x": 0.5597, "y": 0.2097}, {"num": 7, "color": "amber", "isTarget": false, "targetOrder": -1, "x": 0.1939, "y": 0.1329}, {"num": 8, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.3968, "y": 0.4461}, {"num": 10, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.5162, "y": 0.6742}]}, {"level": 12, "targetCount": 12, "nodes": [{"num": 1, "color": "blue", "isTarget": true, "targetOrder": 0, "x": 0.3385, "y": 0.799}, {"num": 2, "color": "amber", "isTarget": true, "targetOrder": 1, "x": 0.1382, "y": 0.7467}, {"num": 3, "color": "blue", "isTarget": true, "targetOrder": 2, "x": 0.2618, "y": 0.5798}, {"num": 4, "color": "amber", "isTarget": true, "targetOrder": 3, "x": 0.1701, "y": 0.3504}, {"num": 5, "color": "blue", "isTarget": true, "targetOrder": 4, "x": 0.3912, "y": 0.2394}, {"num": 6, "color": "amber", "isTarget": true, "targetOrder": 5, "x": 0.4777, "y": 0.4322}, {"num": 7, "color": "blue", "isTarget": true, "targetOrder": 6, "x": 0.6329, "y": 0.2876}, {"num": 8, "color": "amber", "isTarget": true, "targetOrder": 7, "x": 0.7806, "y": 0.377}, {"num": 9, "color": "blue", "isTarget": true, "targetOrder": 8, "x": 0.5853, "y": 0.5613}, {"num": 10, "color": "amber", "isTarget": true, "targetOrder": 9, "x": 0.6944, "y": 0.6717}, {"num": 11, "color": "blue", "isTarget": true, "targetOrder": 10, "x": 0.5441, "y": 0.7301}, {"num": 12, "color": "amber", "isTarget": true, "targetOrder": 11, "x": 0.4465, "y": 0.5831}, {"num": 2, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.6379, "y": 0.141}, {"num": 4, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.8151, "y": 0.2081}, {"num": 6, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.8318, "y": 0.7005}, {"num": 8, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.336, "y": 0.4249}, {"num": 10, "color": "blue", "isTarget": false, "targetOrder": -1, "x": 0.6711, "y": 0.8161}, {"num": 11, "color": "amber", "isTarget": false, "targetOrder": -1, "x": 0.2658, "y": 0.1806}]}];
+
+      const stageEl = document.getElementById('sheet-stage');
+      const canvas = document.getElementById('ct-canvas');
+      const ctx = canvas.getContext('2d');
+      const levelBadgeEl = document.getElementById('level-badge');
+      const promptLineEl = document.getElementById('prompt-line');
+      const doneOverlay = document.getElementById('done-overlay');
+      const doneTitleEl = document.getElementById('done-title');
+      const nextBtnEl = document.getElementById('next-btn');
+
+      let savedProgress = {};
+      try {
+        savedProgress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+      } catch (e) {
+        savedProgress = {};
+      }
+
+      let levelIdx = 0;
+      let stageW = 360;
+      let stageH = 480;
+      let nodeRadius = 28;
+      let currentStep = 0; // next targetOrder (0 .. targetCount - 1)
+      let isDragging = false;
+      let pointerPt = null;
+      let wrongNodeIdx = -1;
+      let showHintPulse = false;
+      let levelSolvedLock = false;
+      let levelStartMs = performance.now();
+      let colorErrorsOnLevel = 0;
+      let seqErrorsOnLevel = 0;
+      let hintsOnLevel = 0;
+      let hasReportedEnd = false;
+      const sessionRecords = [];
+
+      let showVisualGuide = false;
+      let guideAnimFrame = null;
+
+      window.resetBoard = resetBoard;
+      window.applyGentleHint = applyGentleHint;
+      window.advanceToNextLevel = advanceToNextLevel;
+      window.finishAndSyncSession = finishAndSyncSession;
+      window.__getColorTrailTargetPixels = getColorTrailTargetPixels;
+
+      const combinedQuery = window.location.search +
+        (window.location.hash.length > 1 ? (window.location.search ? '&' : '?') + window.location.hash.slice(1) : '');
+      const urlParams = new URLSearchParams(combinedQuery);
+      const rawDiff = (urlParams.get('difficulty') || '').toLowerCase();
+
+      if (rawDiff.includes('zor') || rawDiff === 'hard') {
+        levelIdx = 8;
+      } else if (rawDiff.includes('orta') || rawDiff === 'medium') {
+        levelIdx = 4;
+      } else if (rawDiff.includes('kolay') || rawDiff === 'easy') {
+        levelIdx = 0;
+      } else {
+        let firstUnfinished = LEVELS.findIndex(l => !savedProgress[l.level]);
+        if (firstUnfinished === -1) firstUnfinished = 0;
+        levelIdx = firstUnfinished;
+      }
+
+      const explicitLvl = parseInt(urlParams.get('level') || '', 10);
+      if (explicitLvl >= 1 && explicitLvl <= LEVELS.length) {
+        levelIdx = explicitLvl - 1;
+      }
+
+      notifyBridgeStart();
+      loadLevel(levelIdx);
+
+      function notifyBridgeStart() {
+        const msg = JSON.stringify({
+          type: 'GAME_START',
+          gameId: 'color-trails',
+          timestamp: new Date().toISOString()
+        });
+        if (window.NöroNestBridge && window.NöroNestBridge.onGameStart) {
+          window.NöroNestBridge.onGameStart('color-trails');
+        } else if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+          window.ReactNativeWebView.postMessage(msg);
+        }
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(msg, '*');
+        }
+      }
+
+      function saveBestScore(levelNum, score) {
+        const prev = savedProgress[levelNum] || 0;
+        if (score > prev) {
+          savedProgress[levelNum] = score;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(savedProgress));
+          } catch (e) {}
+        }
+      }
+
+      function setPrompt(text, isNudge) {
+        promptLineEl.textContent = text;
+        promptLineEl.classList.toggle('gentle-nudge', Boolean(isNudge));
+      }
+
+      function stopVisualGuide() {
+        if (!showVisualGuide) return;
+        showVisualGuide = false;
+        if (guideAnimFrame) {
+          cancelAnimationFrame(guideAnimFrame);
+          guideAnimFrame = null;
+        }
+      }
+
+      function startVisualGuideLoop() {
+        if (!showVisualGuide) return;
+        drawStage();
+        guideAnimFrame = requestAnimationFrame(startVisualGuideLoop);
+      }
+
+      function getTargetNodeByOrder(order) {
+        return LEVELS[levelIdx].nodes.find(n => n.isTarget && n.targetOrder === order) || null;
+      }
+
+      function loadLevel(idx) {
+        stopVisualGuide();
+        const lvl = LEVELS[idx];
+        currentStep = 0;
+        isDragging = false;
+        pointerPt = null;
+        wrongNodeIdx = -1;
+        showHintPulse = false;
+        levelSolvedLock = false;
+        colorErrorsOnLevel = 0;
+        seqErrorsOnLevel = 0;
+        hintsOnLevel = 0;
+        levelStartMs = performance.now();
+        levelBadgeEl.textContent = lvl.level + ' / ' + LEVELS.length;
+        setPrompt(DEFAULT_PROMPT, false);
+        resizeStage();
+
+        if (idx === 0 && sessionRecords.length === 0) {
+          showVisualGuide = true;
+          startVisualGuideLoop();
+        }
+      }
+
+      function resetBoard() {
+        if (doneOverlay.classList.contains('visible')) return;
+        stopVisualGuide();
+        currentStep = 0;
+        isDragging = false;
+        pointerPt = null;
+        wrongNodeIdx = -1;
+        showHintPulse = false;
+        setPrompt(DEFAULT_PROMPT, false);
+        drawStage();
+      }
+
+      function applyGentleHint() {
+        if (doneOverlay.classList.contains('visible') || levelSolvedLock) return;
+        stopVisualGuide();
+        const lvl = LEVELS[levelIdx];
+        if (currentStep >= lvl.targetCount) return;
+        hintsOnLevel++;
+        wrongNodeIdx = -1;
+        showHintPulse = false;
+        currentStep++;
+        setPrompt(DEFAULT_PROMPT, false);
+        drawStage();
+
+        if (currentStep >= lvl.targetCount) {
+          levelSolvedLock = true;
+          setTimeout(completeCurrentLevel, 420);
+        }
+      }
+
+      function getNodePixel(node) {
+        const pad = nodeRadius + 14;
+        const usableW = Math.max(120, stageW - pad * 2);
+        const usableH = Math.max(120, stageH - pad * 2);
+        const normX = (node.x - 0.13) / 0.74;
+        const normY = (node.y - 0.13) / 0.74;
+        return {
+          x: pad + Math.max(0, Math.min(1, normX)) * usableW,
+          y: pad + Math.max(0, Math.min(1, normY)) * usableH
+        };
+      }
+
+      function getColorTrailTargetPixels() {
+        const rect = canvas.getBoundingClientRect();
+        const lvl = LEVELS[levelIdx];
+        const out = [];
+        for (let i = 0; i < lvl.targetCount; i++) {
+          const tn = getTargetNodeByOrder(i);
+          if (tn) {
+            const pt = getNodePixel(tn);
+            out.push({ num: tn.num, color: tn.color, x: rect.left + pt.x, y: rect.top + pt.y });
+          }
+        }
+        return out;
+      }
+
+      function resizeStage() {
+        const rect = stageEl.getBoundingClientRect();
+        stageW = Math.max(260, rect.width);
+        stageH = Math.max(260, rect.height);
+        const count = LEVELS[levelIdx].nodes.length;
+        const minDim = Math.min(stageW, stageH);
+        const baseR = count <= 8 ? minDim * 0.072 : (count <= 13 ? minDim * 0.060 : minDim * 0.052);
+        nodeRadius = Math.max(21, Math.min(34, Math.round(baseR)));
+
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(stageW * dpr);
+        canvas.height = Math.floor(stageH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawStage();
+      }
+      window.addEventListener('resize', resizeStage);
+
+      function findHitNodeIndex(px, py, hitScale) {
+        const nodes = LEVELS[levelIdx].nodes;
+        const thresh = nodeRadius * (hitScale || 1.25);
+        let bestIdx = -1;
+        let bestDist = thresh;
+        for (let i = 0; i < nodes.length; i++) {
+          const np = getNodePixel(nodes[i]);
+          const d = Math.hypot(px - np.x, py - np.y);
+          if (d <= bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        }
+        return bestIdx;
+      }
+
+      function acceptExpectedStep() {
+        const lvl = LEVELS[levelIdx];
+        currentStep++;
+        wrongNodeIdx = -1;
+        showHintPulse = false;
+        setPrompt(DEFAULT_PROMPT, false);
+        drawStage();
+
+        if (currentStep >= lvl.targetCount) {
+          isDragging = false;
+          pointerPt = null;
+          levelSolvedLock = true;
+          setPrompt('Harika!', false);
+          drawStage();
+          setTimeout(completeCurrentLevel, 440);
+        }
+      }
+
+      function triggerGentleNudge(hitIdx) {
+        const lvl = LEVELS[levelIdx];
+        const clicked = lvl.nodes[hitIdx];
+        const expected = getTargetNodeByOrder(currentStep);
+        if (!clicked || !expected) return;
+
+        // Ignore tapping an already-connected target node
+        if (clicked.isTarget && clicked.targetOrder < currentStep) return;
+
+        wrongNodeIdx = hitIdx;
+        showHintPulse = true;
+
+        if (clicked.num === expected.num && clicked.color !== expected.color) {
+          colorErrorsOnLevel++;
+          setPrompt('Diğer renkteki ' + expected.num, true);
+        } else {
+          seqErrorsOnLevel++;
+          setPrompt('Sıradaki: ' + expected.num, true);
+        }
+        drawStage();
+      }
+
+      function localPointer(ev) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+      }
+
+      canvas.addEventListener('pointerdown', ev => {
+        if (doneOverlay.classList.contains('visible') || levelSolvedLock) return;
+        stopVisualGuide();
+        const pt = localPointer(ev);
+        isDragging = true;
+        pointerPt = pt;
+
+        const hitIdx = findHitNodeIndex(pt.x, pt.y, 1.32);
+        if (hitIdx !== -1) {
+          const node = LEVELS[levelIdx].nodes[hitIdx];
+          if (node.isTarget && node.targetOrder === currentStep) {
+            acceptExpectedStep();
+            return;
+          }
+          triggerGentleNudge(hitIdx);
+          return;
+        }
+        drawStage();
+      });
+
+      canvas.addEventListener('pointermove', ev => {
+        if (!isDragging || levelSolvedLock) return;
+        const pt = localPointer(ev);
+        pointerPt = pt;
+
+        const expected = getTargetNodeByOrder(currentStep);
+        if (expected) {
+          const ep = getNodePixel(expected);
+          if (Math.hypot(pt.x - ep.x, pt.y - ep.y) <= nodeRadius * 1.28) {
+            acceptExpectedStep();
+            return;
+          }
+        }
+        drawStage();
+      });
+
+      function endDrag() {
+        if (!isDragging) return;
+        isDragging = false;
+        pointerPt = null;
+        drawStage();
+      }
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+
+      function drawVisualGuideOverlay() {
+        if (!showVisualGuide) return;
+        const t0 = getTargetNodeByOrder(0);
+        const t1 = getTargetNodeByOrder(1);
+        if (!t0 || !t1) return;
+        const p0 = getNodePixel(t0);
+        const p1 = getNodePixel(t1);
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 147, 208, 0.30)';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const cycleMs = 2000;
+        const t = (performance.now() % cycleMs) / cycleMs;
+        const gx = p0.x + (p1.x - p0.x) * t;
+        const gy = p0.y + (p1.y - p0.y) * t;
+
+        ctx.beginPath();
+        ctx.arc(gx, gy, 14, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 147, 208, 0.28)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(gx, gy, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#0093D0';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawStage() {
+        ctx.clearRect(0, 0, stageW, stageH);
+        const lvl = LEVELS[levelIdx];
+
+        drawVisualGuideOverlay();
+
+        // Connected trail segments
+        if (currentStep >= 2) {
+          ctx.save();
+          ctx.strokeStyle = '#0D9488';
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          const firstPt = getNodePixel(getTargetNodeByOrder(0));
+          ctx.moveTo(firstPt.x, firstPt.y);
+          for (let i = 1; i < currentStep; i++) {
+            const pt = getNodePixel(getTargetNodeByOrder(i));
+            ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Live drag rubber-band
+        if (isDragging && pointerPt && currentStep >= 1 && currentStep < lvl.targetCount) {
+          const anchor = getNodePixel(getTargetNodeByOrder(currentStep - 1));
+          ctx.save();
+          ctx.strokeStyle = 'rgba(13, 148, 136, 0.45)';
+          ctx.lineWidth = 5.5;
+          ctx.lineCap = 'round';
+          ctx.setLineDash([7, 7]);
+          ctx.beginPath();
+          ctx.moveTo(anchor.x, anchor.y);
+          ctx.lineTo(pointerPt.x, pointerPt.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw circles (Blue solid vs Amber double-ring for colorblind accessibility)
+        lvl.nodes.forEach((node, idx) => {
+          const pt = getNodePixel(node);
+          const isDone = node.isTarget && node.targetOrder < currentStep;
+          const isExpected = node.isTarget && node.targetOrder === currentStep;
+          const isStartNode = currentStep === 0 && isExpected;
+          const isWrong = idx === wrongNodeIdx;
+          const baseHex = node.color === 'blue' ? '#0093D0' : '#D97706';
+
+          if (isStartNode || (showHintPulse && isExpected)) {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, nodeRadius + 8, 0, Math.PI * 2);
+            ctx.fillStyle = showHintPulse ? 'rgba(245, 158, 11, 0.24)' : 'rgba(0, 147, 208, 0.18)';
+            ctx.fill();
+          } else if (isDone) {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, nodeRadius + 5, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(13, 148, 136, 0.22)';
+            ctx.fill();
+          }
+
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, nodeRadius, 0, Math.PI * 2);
+          ctx.fillStyle = baseHex;
+          ctx.globalAlpha = isDone ? 0.88 : 1.0;
+          ctx.fill();
+          ctx.globalAlpha = 1.0;
+
+          ctx.lineWidth = isWrong ? 3.5 : (isDone ? 3.2 : 2.4);
+          ctx.strokeStyle = isWrong ? '#EF4444' : (isDone ? '#0D9488' : '#FFFFFF');
+          ctx.stroke();
+
+          // Distinct inner white ring on Amber nodes for cataract/colorblind distinction
+          if (node.color === 'amber') {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, Math.max(10, nodeRadius - 5.5), 0, Math.PI * 2);
+            ctx.lineWidth = 1.8;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '800 ' + Math.round(nodeRadius * 0.72) + "px 'Plus Jakarta Sans', 'Segoe UI', sans-serif";
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(node.num), pt.x, pt.y + 1);
+        });
+      }
+
+      function computeSessionAggregateScore() {
+        if (sessionRecords.length === 0) return 85;
+        const avg = sessionRecords.reduce((s, r) => s + r.score, 0) / sessionRecords.length;
+        const bonus = Math.min(8, (sessionRecords.length - 1) * 2);
+        return Math.max(50, Math.min(100, Math.round(avg + bonus)));
+      }
+
+      function getTotalDurationSec() {
+        return Math.max(1, Math.round(sessionRecords.reduce((s, r) => s + r.durationSec, 0)));
+      }
+
+      function completeCurrentLevel() {
+        const lvl = LEVELS[levelIdx];
+        const sec = Math.max(1, (performance.now() - levelStartMs) / 1000);
+        const idealSec = lvl.targetCount * 2.3;
+        const timePenalty = Math.max(0, (sec - idealSec) * 0.45);
+        const totalErrors = colorErrorsOnLevel + seqErrorsOnLevel;
+        const levelScore = Math.max(
+          50,
+          Math.min(100, Math.round(100 - totalErrors * 4 - hintsOnLevel * 5 - timePenalty))
+        );
+
+        saveBestScore(lvl.level, levelScore);
+        sessionRecords.push({
+          level: lvl.level,
+          targetCount: lvl.targetCount,
+          score: levelScore,
+          durationSec: Number(sec.toFixed(1)),
+          colorErrors: colorErrorsOnLevel,
+          sequenceErrors: seqErrorsOnLevel,
+          hints: hintsOnLevel
+        });
+
+        const aggScore = computeSessionAggregateScore();
+        const totalSec = getTotalDurationSec();
+        const progressRatio = (levelIdx + 1) / LEVELS.length;
+
+        const progressPayload = JSON.stringify({
+          type: 'PROGRESS',
+          gameId: 'color-trails',
+          progress: progressRatio,
+          score: aggScore,
+          level: lvl.level,
+          duration: totalSec,
+          clinicalMetrics: {
+            levelsCompletedCount: sessionRecords.length,
+            highestLevelReached: lvl.level,
+            levelsDetail: sessionRecords
+          }
+        });
+
+        if (window.NöroNestBridge && window.NöroNestBridge.onProgressUpdate) {
+          window.NöroNestBridge.onProgressUpdate('color-trails', progressRatio, aggScore);
+        } else if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+          window.ReactNativeWebView.postMessage(progressPayload);
+        }
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(progressPayload, '*');
+        }
+
+        const hasMore = levelIdx + 1 < LEVELS.length;
+        doneTitleEl.textContent = hasMore ? 'Harika!' : 'Tebrikler!';
+        nextBtnEl.textContent = hasMore ? 'Devam Et' : 'Bitir';
+        nextBtnEl.onclick = hasMore ? advanceToNextLevel : finishAndSyncSession;
+        doneOverlay.classList.add('visible');
+      }
+
+      function advanceToNextLevel() {
+        if (levelIdx + 1 >= LEVELS.length) {
+          finishAndSyncSession();
+          return;
+        }
+        levelIdx++;
+        doneOverlay.classList.remove('visible');
+        loadLevel(levelIdx);
+      }
+
+      function finishAndSyncSession() {
+        if (hasReportedEnd) return;
+        hasReportedEnd = true;
+
+        const finalScore = computeSessionAggregateScore();
+        const totalSec = getTotalDurationSec();
+        const maxLvl = sessionRecords.reduce((m, r) => Math.max(m, r.level), LEVELS[levelIdx].level);
+
+        const payload = JSON.stringify({
+          type: 'GAME_END',
+          gameId: 'color-trails',
+          score: finalScore,
+          level: maxLvl,
+          result: 'completed',
+          duration: totalSec,
+          timestamp: new Date().toISOString(),
+          clinicalMetrics: {
+            levelsCompletedCount: sessionRecords.length,
+            highestLevelReached: maxLvl,
+            levelsDetail: sessionRecords
+          }
+        });
+
+        if (window.NöroNestBridge && window.NöroNestBridge.onGameEnd) {
+          window.NöroNestBridge.onGameEnd('color-trails', finalScore, maxLvl, 'completed', totalSec);
+        } else if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+          window.ReactNativeWebView.postMessage(payload);
+        }
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(payload, '*');
+        }
+
+        doneOverlay.classList.remove('visible');
+      }
+    })();
+  </script>
+</body>
+</html>

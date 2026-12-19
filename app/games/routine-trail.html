@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Günlük Yaşam Rutini — NöroNest</title>
+  <style>
+    :root {
+      --nn-primary: #0093D0;
+      --nn-primary-dark: #0284C7;
+      --nn-primary-surface: #F0F9FF;
+      --nn-amber-border: #F59E0B;
+      --nn-amber-surface: #FFFBEB;
+      --nn-amber-ink: #92400E;
+      --nn-success: #0D9488;
+      --nn-success-surface: #CCFBF1;
+      --nn-success-soft: #F0FDFA;
+      --nn-bg: #F8FAFB;
+      --nn-surface: #FFFFFF;
+      --nn-border: #E2E8F0;
+      --nn-border-strong: #CBD5E1;
+      --nn-ink: #0F172A;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--nn-bg);
+      color: var(--nn-ink);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 14px 16px;
+      gap: 10px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .level-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 16px;
+      min-height: 48px;
+      border-radius: 14px;
+      background: var(--nn-surface);
+      border: 1.5px solid var(--nn-border);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--nn-ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .actions-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 10px 18px;
+      border-radius: 14px;
+      border: 1.5px solid var(--nn-border-strong);
+      background: var(--nn-surface);
+      color: var(--nn-ink);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.97);
+    }
+
+    .action-btn.hint-btn {
+      border-color: #7DD3FC;
+      background: var(--nn-primary-surface);
+      color: var(--nn-primary-dark);
+    }
+
+    .prompt-line {
+      text-align: center;
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--nn-ink);
+      padding: 6px 14px;
+      border-radius: 12px;
+      line-height: 1.3;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .prompt-line.gentle-nudge {
+      background: var(--nn-amber-surface);
+      color: var(--nn-amber-ink);
+      border: 1.5px solid #FDE68A;
+    }
+
+    .sheet-stage {
+      position: relative;
+      flex: 1;
+      min-height: 300px;
+      background: var(--nn-surface);
+      background-image: radial-gradient(#E2E8F0 1px, transparent 1px);
+      background-size: 24px 24px;
+      border: 1.5px solid var(--nn-border);
+      border-radius: 22px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #trail-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .cards-grid {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      max-width: 560px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px 22px;
+      align-content: center;
+    }
+
+    .cards-grid.three-cards {
+      max-width: 440px;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    .routine-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 68px;
+      padding: 12px 15px;
+      border-radius: 18px;
+      border: 2px solid var(--nn-border-strong);
+      background: var(--nn-surface);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+      cursor: pointer;
+      transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .routine-card.stagger-down {
+      transform: translateY(8px);
+    }
+
+    .routine-card.start-ready {
+      border-color: var(--nn-primary);
+      box-shadow: 0 0 0 5px rgba(0, 147, 208, 0.14);
+    }
+
+    .routine-card.hint-pulse {
+      border-color: var(--nn-amber-border);
+      background: var(--nn-amber-surface);
+      box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.20);
+    }
+
+    .routine-card.wrong-tap {
+      border-color: #F59E0B;
+      background: var(--nn-amber-surface);
+    }
+
+    .routine-card.completed {
+      border-color: var(--nn-success);
+      background: var(--nn-success-soft);
+    }
+
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--nn-primary-surface);
+      color: var(--nn-primary-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .routine-card.completed .card-icon {
+      background: var(--nn-success-surface);
+      color: var(--nn-success);
+    }
+
+    .card-label {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--nn-ink);
+      line-height: 1.25;
+      text-align: left;
+    }
+
+    .step-order-dot {
+      position: absolute;
+      top: -10px;
+      right: -8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--nn-success);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(13, 148, 136, 0.3);
+    }
+
+    .routine-card.completed .step-order-dot {
+      display: flex;
+    }
+
+    .done-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: rgba(248, 250, 251, 0.84);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .done-backdrop.visible {
+      display: flex;
+    }
+
+    .done-card {
+      width: 100%;
+      max-width: 310px;
+      background: var(--nn-surface);
+      border: 1.5px solid var(--nn-border);
+      border-radius: 24px;
+      padding: 28px 24px 24px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.10);
+    }
+
+    .check-circle {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: var(--nn-success-surface);
+      color: var(--nn-success);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .done-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--nn-ink);
+      margin-bottom: 22px;
+      letter-spacing: -0.3px;
+    }
+
+    .next-btn {
+      width: 100%;
+      min-height: 58px;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 16px;
+      background: var(--nn-primary);
+      color: #FFFFFF;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 147, 208, 0.25);
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .next-btn:hover {
+      background: var(--nn-primary-dark);
+    }
+
+    .next-btn:active {
+      transform: scale(0.98);
+    }
+
+    @media (max-width: 440px) {
+      .app-shell {
+        padding: 10px 10px 12px;
+        gap: 8px;
+      }
+      .sheet-stage {
+        padding: 12px;
+      }
+      .cards-grid {
+        gap: 12px 12px;
+      }
+      .routine-card {
+        min-height: 60px;
+        padding: 9px 11px;
+        gap: 9px;
+      }
+      .card-icon {
+        width: 34px;
+        height: 34px;
+      }
+      .card-label {
+        font-size: 14.5px;
+      }
+      .prompt-line {
+        font-size: 19px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="level-badge" id="level-badge">1 / 12</div>
+
+      <div class="actions-group">
+        <button type="button" class="action-btn hint-btn" onclick="applyGentleHint()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18h6"></path>
+            <path d="M10 22h4"></path>
+            <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path>
+          </svg>
+          <span>İpucu</span>
+        </button>
+
+        <button type="button" class="action-btn" onclick="resetBoard()">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Sil</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="prompt-line" id="prompt-line">El Yıkama</div>
+
+    <main class="sheet-stage" id="sheet-stage">
+      <svg id="trail-svg"></svg>
+      <div class="cards-grid" id="cards-grid"></div>
+
+      <div class="done-backdrop" id="done-overlay">
+        <div class="done-card">
+          <div class="check-circle" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <h2 class="done-title" id="done-title">Harika!</h2>
+          <button type="button" class="next-btn" id="next-btn" onclick="advanceToNextLevel()">Devam Et</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'noronest_routinetrail_progress_v1';
+      const LEVELS = [{"level": 1, "title": "El Yıkama", "targetCount": 3, "cards": [{"label": "Sabunla", "icon": "soap", "isTarget": true, "targetOrder": 1}, {"label": "Kurula", "icon": "towel", "isTarget": true, "targetOrder": 2}, {"label": "Musluğu Aç", "icon": "tap", "isTarget": true, "targetOrder": 0}]}, {"level": 2, "title": "Çay İçme", "targetCount": 4, "cards": [{"label": "Çayı Demle", "icon": "teapot", "isTarget": true, "targetOrder": 1}, {"label": "Afiyetle İç", "icon": "smile", "isTarget": true, "targetOrder": 3}, {"label": "Su Isıt", "icon": "kettle", "isTarget": true, "targetOrder": 0}, {"label": "Bardağa Dök", "icon": "cup", "isTarget": true, "targetOrder": 2}]}, {"level": 3, "title": "Çiçek Sulama", "targetCount": 4, "cards": [{"label": "Toprağa Dök", "icon": "plant", "isTarget": true, "targetOrder": 2}, {"label": "Kabını Al", "icon": "can", "isTarget": true, "targetOrder": 0}, {"label": "Yerine Koy", "icon": "shelf", "isTarget": true, "targetOrder": 3}, {"label": "Su Doldur", "icon": "drop", "isTarget": true, "targetOrder": 1}]}, {"level": 4, "title": "İlaç Saati", "targetCount": 4, "cards": [{"label": "İlacı İç", "icon": "pill", "isTarget": true, "targetOrder": 2}, {"label": "Şemsiye Al", "icon": "umbrella", "isTarget": false, "targetOrder": -1}, {"label": "Su Doldur", "icon": "glass", "isTarget": true, "targetOrder": 0}, {"label": "Kutuyu Kapat", "icon": "check", "isTarget": true, "targetOrder": 3}, {"label": "Kutuyu Aç", "icon": "pillbox", "isTarget": true, "targetOrder": 1}]}, {"level": 5, "title": "Kahvaltı", "targetCount": 4, "cards": [{"label": "Sofraya Otur", "icon": "table", "isTarget": true, "targetOrder": 1}, {"label": "Yüzünü Yıka", "icon": "face", "isTarget": true, "targetOrder": 0}, {"label": "Fener Yak", "icon": "torch", "isTarget": false, "targetOrder": -1}, {"label": "Kahvaltı Yap", "icon": "plate", "isTarget": true, "targetOrder": 2}, {"label": "Tabağı Topla", "icon": "sink", "isTarget": true, "targetOrder": 3}]}, {"level": 6, "title": "Evden Çıkış", "targetCount": 4, "cards": [{"label": "Kapıyı Kilitle", "icon": "lock", "isTarget": true, "targetOrder": 3}, {"label": "Anahtarı Al", "icon": "key", "isTarget": true, "targetOrder": 1}, {"label": "Yastık Al", "icon": "pillow", "isTarget": false, "targetOrder": -1}, {"label": "Ayakkabı Giy", "icon": "shoe", "isTarget": true, "targetOrder": 0}, {"label": "Kapıyı Aç", "icon": "door", "isTarget": true, "targetOrder": 2}]}, {"level": 7, "title": "Telefon Arama", "targetCount": 5, "cards": [{"label": "İsmi Seç", "icon": "check", "isTarget": true, "targetOrder": 2}, {"label": "Telefonu Al", "icon": "phone", "isTarget": true, "targetOrder": 0}, {"label": "Çatal Al", "icon": "fork", "isTarget": false, "targetOrder": -1}, {"label": "Konuş", "icon": "talk", "isTarget": true, "targetOrder": 3}, {"label": "Rehberi Aç", "icon": "book", "isTarget": true, "targetOrder": 1}, {"label": "Aramayı Kapat", "icon": "hangup", "isTarget": true, "targetOrder": 4}]}, {"level": 8, "title": "Çorba Pişirme", "targetCount": 5, "cards": [{"label": "Sebze Ekle", "icon": "carrot", "isTarget": true, "targetOrder": 1}, {"label": "Ocağı Kapat", "icon": "off", "isTarget": true, "targetOrder": 4}, {"label": "Tencere Koy", "icon": "pot", "isTarget": true, "targetOrder": 0}, {"label": "Tarak Al", "icon": "comb", "isTarget": false, "targetOrder": -1}, {"label": "Ocağı Yak", "icon": "flame", "isTarget": true, "targetOrder": 2}, {"label": "Karıştır", "icon": "spoon", "isTarget": true, "targetOrder": 3}]}, {"level": 9, "title": "Market Alışverişi", "targetCount": 5, "cards": [{"label": "Kasada Öde", "icon": "wallet", "isTarget": true, "targetOrder": 3}, {"label": "Liste Yaz", "icon": "list", "isTarget": true, "targetOrder": 0}, {"label": "Pijama Giy", "icon": "shirt", "isTarget": false, "targetOrder": -1}, {"label": "Çantayı Al", "icon": "bag", "isTarget": true, "targetOrder": 1}, {"label": "Perde Kapat", "icon": "curtain", "isTarget": false, "targetOrder": -1}, {"label": "Eve Dön", "icon": "home", "isTarget": true, "targetOrder": 4}, {"label": "Meyve Seç", "icon": "apple", "isTarget": true, "targetOrder": 2}]}, {"level": 10, "title": "Çamaşır Yıkama", "targetCount": 5, "cards": [{"label": "Deterjan Ekle", "icon": "soap", "isTarget": true, "targetOrder": 2}, {"label": "Gözlük Sil", "icon": "glasses", "isTarget": false, "targetOrder": -1}, {"label": "Sepeti Al", "icon": "basket", "isTarget": true, "targetOrder": 0}, {"label": "Çamaşırı As", "icon": "hang", "isTarget": true, "targetOrder": 4}, {"label": "Makineye Koy", "icon": "washer", "isTarget": true, "targetOrder": 1}, {"label": "Mektup Yaz", "icon": "mail", "isTarget": false, "targetOrder": -1}, {"label": "Çalıştır", "icon": "check", "isTarget": true, "targetOrder": 3}]}, {"level": 11, "title": "Misafir Ağırlama", "targetCount": 6, "cards": [{"label": "Salona Al", "icon": "sofa", "isTarget": true, "targetOrder": 2}, {"label": "Diş Fırçala", "icon": "brush", "isTarget": false, "targetOrder": -1}, {"label": "Kapıyı Aç", "icon": "door", "isTarget": true, "targetOrder": 0}, {"label": "Sohbet Et", "icon": "talk", "isTarget": true, "targetOrder": 4}, {"label": "Hoş Geldin De", "icon": "wave", "isTarget": true, "targetOrder": 1}, {"label": "Bavul Topla", "icon": "suitcase", "isTarget": false, "targetOrder": -1}, {"label": "Uğurla", "icon": "smile", "isTarget": true, "targetOrder": 5}, {"label": "Çay İkram Et", "icon": "cup", "isTarget": true, "targetOrder": 3}]}, {"level": 12, "title": "Uyku Hazırlığı", "targetCount": 6, "cards": [{"label": "Işığı Söndür", "icon": "lamp", "isTarget": true, "targetOrder": 4}, {"label": "Pijama Giy", "icon": "shirt", "isTarget": true, "targetOrder": 0}, {"label": "Çarşıya Git", "icon": "bag", "isTarget": false, "targetOrder": -1}, {"label": "Su İç", "icon": "glass", "isTarget": true, "targetOrder": 2}, {"label": "Çorba Pişir", "icon": "pot", "isTarget": false, "targetOrder": -1}, {"label": "Diş Fırçala", "icon": "brush", "isTarget": true, "targetOrder": 1}, {"label": "Yatağa Uzan", "icon": "bed", "isTarget": true, "targetOrder": 5}, {"label": "Perde Kapat", "icon": "curtain", "isTarget": true, "targetOrder": 3}]}];
+      const ICONS = {"tap": "<path d=\"M5 12h9a3 3 0 0 1 3 3v2\"/><path d=\"M10 12V7h4\"/><path d=\"M8 7h8\"/><path d=\"M17 20v1\"/>", "soap": "<rect x=\"4\" y=\"10\" width=\"16\" height=\"9\" rx=\"4\"/><circle cx=\"9\" cy=\"6\" r=\"1.5\"/><circle cx=\"14\" cy=\"5\" r=\"2\"/>", "towel": "<path d=\"M6 4h12v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4z\"/><path d=\"M6 8h12\"/><path d=\"M9 15h6\"/>", "kettle": "<path d=\"M6 10h10l2 8H5l1-8z\"/><path d=\"M8 10V7a3 3 0 0 1 6 0v3\"/><path d=\"M16 12l4-2\"/>", "teapot": "<path d=\"M6 11h11v5a4 4 0 0 1-4 4h-3a4 4 0 0 1-4-4v-5z\"/><path d=\"M17 12h2a2 2 0 0 1 0 4h-2\"/><path d=\"M6 13L3 11\"/><path d=\"M9 8h5\"/>", "cup": "<path d=\"M6 8h10v7a4 4 0 0 1-4 4h-2a4 4 0 0 1-4-4V8z\"/><path d=\"M16 10h2a2 2 0 0 1 0 4h-2\"/><path d=\"M5 21h12\"/>", "smile": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 14s1.5 2 4 2 4-2 4-2\"/><line x1=\"9\" y1=\"9\" x2=\"9.01\" y2=\"9\"/><line x1=\"15\" y1=\"9\" x2=\"15.01\" y2=\"9\"/>", "can": "<path d=\"M5 11h9v8H5z\"/><path d=\"M14 13l6-4\"/><path d=\"M7 11V8a3 3 0 0 1 5 0v3\"/>", "drop": "<path d=\"M12 3l6 8a6 6 0 1 1-12 0l6-8z\"/>", "plant": "<path d=\"M7 15h10l-1.5 6h-7L7 15z\"/><path d=\"M12 15V7\"/><path d=\"M12 10c-3 0-5-2-5-5 3 0 5 2 5 5z\"/><path d=\"M12 11c3 0 5-2 5-5-3 0-5 2-5 5z\"/>", "shelf": "<path d=\"M4 17h16\"/><rect x=\"8\" y=\"9\" width=\"8\" height=\"8\" rx=\"1\"/>", "glass": "<path d=\"M7 4h10l-1.5 16h-7L7 4z\"/><path d=\"M8 10h8\"/>", "pillbox": "<rect x=\"3\" y=\"7\" width=\"18\" height=\"10\" rx=\"2\"/><line x1=\"9\" y1=\"7\" x2=\"9\" y2=\"17\"/><line x1=\"15\" y1=\"7\" x2=\"15\" y2=\"17\"/>", "pill": "<path d=\"M8.5 15.5l7-7a3.5 3.5 0 0 1 5 5l-7 7a3.5 3.5 0 0 1-5-5z\"/><line x1=\"10.5\" y1=\"10.5\" x2=\"15.5\" y2=\"15.5\"/>", "check": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"3\"/><polyline points=\"8 12 11 15 16 9\"/>", "umbrella": "<path d=\"M22 12a10 10 0 0 0-20 0z\"/><path d=\"M12 12v7a2 2 0 0 0 4 0\"/>", "face": "<circle cx=\"12\" cy=\"10\" r=\"6\"/><path d=\"M6 20c1.5-2.5 3.5-4 6-4s4.5 1.5 6 4\"/>", "table": "<path d=\"M3 10h18\"/><path d=\"M6 10v9\"/><path d=\"M18 10v9\"/>", "plate": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/>", "sink": "<path d=\"M4 12h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-3z\"/><path d=\"M12 6v6\"/>", "torch": "<path d=\"M9 7h6l-1 13h-4L9 7z\"/><path d=\"M8 4h8v3H8z\"/>", "shoe": "<path d=\"M4 15l4-5 4 3 7 1a2 2 0 0 1 1 2v2H4v-3z\"/>", "key": "<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12l8-8\"/><path d=\"M16 7l3 3\"/>", "door": "<rect x=\"6\" y=\"3\" width=\"12\" height=\"18\" rx=\"1\"/><circle cx=\"15\" cy=\"12\" r=\"1\"/>", "lock": "<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V7a4 4 0 0 1 8 0v4\"/>", "pillow": "<rect x=\"4\" y=\"7\" width=\"16\" height=\"10\" rx=\"3\"/>", "phone": "<rect x=\"7\" y=\"3\" width=\"10\" height=\"18\" rx=\"2\"/><line x1=\"11\" y1=\"17\" x2=\"13\" y2=\"17\"/>", "book": "<path d=\"M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4z\"/><line x1=\"9\" y1=\"8\" x2=\"15\" y2=\"8\"/><line x1=\"9\" y1=\"12\" x2=\"15\" y2=\"12\"/>", "talk": "<path d=\"M4 6h16v10H8l-4 4V6z\"/>", "hangup": "<path d=\"M4 15c4-4 12-4 16 0\"/><line x1=\"6\" y1=\"15\" x2=\"6\" y2=\"18\"/><line x1=\"18\" y1=\"15\" x2=\"18\" y2=\"18\"/>", "fork": "<path d=\"M8 3v7a3 3 0 0 0 6 0V3\"/><line x1=\"11\" y1=\"3\" x2=\"11\" y2=\"21\"/>", "pot": "<rect x=\"5\" y=\"9\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M3 11h2\"/><path d=\"M19 11h2\"/><path d=\"M9 6h6\"/>", "carrot": "<path d=\"M7 17L15 6l3 3-11 8z\"/><path d=\"M16 5l3-2\"/>", "flame": "<path d=\"M12 3c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z\"/>", "spoon": "<ellipse cx=\"12\" cy=\"7\" rx=\"3\" ry=\"4\"/><line x1=\"12\" y1=\"11\" x2=\"12\" y2=\"21\"/>", "off": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><line x1=\"12\" y1=\"7\" x2=\"12\" y2=\"12\"/>", "comb": "<path d=\"M4 8h16v4H4z\"/><line x1=\"6\" y1=\"12\" x2=\"6\" y2=\"17\"/><line x1=\"10\" y1=\"12\" x2=\"10\" y2=\"17\"/><line x1=\"14\" y1=\"12\" x2=\"14\" y2=\"17\"/><line x1=\"18\" y1=\"12\" x2=\"18\" y2=\"17\"/>", "list": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><line x1=\"9\" y1=\"8\" x2=\"15\" y2=\"8\"/><line x1=\"9\" y1=\"12\" x2=\"15\" y2=\"12\"/><line x1=\"9\" y1=\"16\" x2=\"13\" y2=\"16\"/>", "bag": "<path d=\"M6 8h12l-1 12H7L6 8z\"/><path d=\"M9 8V6a3 3 0 0 1 6 0v2\"/>", "apple": "<circle cx=\"12\" cy=\"13\" r=\"6\"/><path d=\"M12 7V4\"/><path d=\"M12 5c2-2 4-1 4-1\"/>", "wallet": "<rect x=\"4\" y=\"6\" width=\"16\" height=\"12\" rx=\"2\"/><circle cx=\"16\" cy=\"12\" r=\"1.5\"/>", "home": "<path d=\"M4 11l8-7 8 7v9H4v-9z\"/><path d=\"M10 20v-6h4v6\"/>", "shirt": "<path d=\"M8 4l4 2 4-2 4 3-2 4-2-1v10H8V10l-2 1-2-4 4-3z\"/>", "curtain": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"1\"/><line x1=\"12\" y1=\"4\" x2=\"12\" y2=\"20\"/>", "basket": "<path d=\"M5 10h14l-2 9H7l-2-9z\"/><path d=\"M8 10l4-5 4 5\"/>", "washer": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/><line x1=\"8\" y1=\"6\" x2=\"10\" y2=\"6\"/>", "hang": "<path d=\"M4 8h16\"/><path d=\"M8 8v9h8V8\"/>", "glasses": "<circle cx=\"7\" cy=\"13\" r=\"3\"/><circle cx=\"17\" cy=\"13\" r=\"3\"/><line x1=\"10\" y1=\"13\" x2=\"14\" y2=\"13\"/>", "mail": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><polyline points=\"3 7 12 13 21 7\"/>", "wave": "<path d=\"M7 11V5a1.5 1.5 0 0 1 3 0v5\"/><path d=\"M10 10V4a1.5 1.5 0 0 1 3 0v6\"/><path d=\"M13 10V5a1.5 1.5 0 0 1 3 0v8a5 5 0 0 1-10 0v-3\"/>", "sofa": "<rect x=\"4\" y=\"11\" width=\"16\" height=\"6\" rx=\"2\"/><path d=\"M6 11V8h12v3\"/><line x1=\"6\" y1=\"17\" x2=\"6\" y2=\"20\"/><line x1=\"18\" y1=\"17\" x2=\"18\" y2=\"20\"/>", "brush": "<path d=\"M4 15h16v3H4z\"/><path d=\"M5 11h6v4H5z\"/>", "suitcase": "<rect x=\"4\" y=\"7\" width=\"16\" height=\"12\" rx=\"2\"/><path d=\"M9 7V5h6v2\"/>", "lamp": "<path d=\"M8 4h8l2 7H6l2-7z\"/><line x1=\"12\" y1=\"11\" x2=\"12\" y2=\"19\"/><line x1=\"8\" y1=\"19\" x2=\"16\" y2=\"19\"/>", "bed": "<path d=\"M3 12v7\"/><path d=\"M21 15v4\"/><path d=\"M3 15h18\"/><rect x=\"6\" y=\"11\" width=\"5\" height=\"4\" rx=\"1\"/>"};
+
+      const stageEl = document.getElementById('sheet-stage');
+      const svgEl = document.getElementById('trail-svg');
+      const cardsGridEl = document.getElementById('cards-grid');
+      const levelBadgeEl = document.getElementById('level-badge');
+      const promptLineEl = document.getElementById('prompt-line');
+      const doneOverlay = document.getElementById('done-overlay');
+      const doneTitleEl = document.getElementById('done-title');
+      const nextBtnEl = document.getElementById('next-btn');
+
+      let savedProgress = {};
+      try {
+        savedProgress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+      } catch (e) {
+        savedProgress = {};
+      }
+
+      let levelIdx = 0;
+      let currentStep = 0;
+      let cardEls = [];
+      let isDragging = false;
+      let pointerPt = null;
+      let wrongCardIdx = -1;
+      let showHintPulse = false;
+      let levelSolvedLock = false;
+      let levelStartMs = performance.now();
+      let errorsOnLevel = 0;
+      let distractorErrorsOnLevel = 0;
+      let hintsOnLevel = 0;
+      let hasReportedEnd = false;
+      const sessionRecords = [];
+
+      let showVisualGuide = false;
+      let guideAnimFrame = null;
+
+      window.resetBoard = resetBoard;
+      window.applyGentleHint = applyGentleHint;
+      window.advanceToNextLevel = advanceToNextLevel;
+      window.finishAndSyncSession = finishAndSyncSession;
+      window.__getRoutineTargetPixels = getRoutineTargetPixels;
+
+      const combinedQuery = window.location.search +
+        (window.location.hash.length > 1 ? (window.location.search ? '&' : '?') + window.location.hash.slice(1) : '');
+      const urlParams = new URLSearchParams(combinedQuery);
+      const rawDiff = (urlParams.get('difficulty') || '').toLowerCase();
+
+      if (rawDiff.includes('zor') || rawDiff === 'hard') {
+        levelIdx = 8;
+      } else if (rawDiff.includes('orta') || rawDiff === 'medium') {
+        levelIdx = 4;
+      } else if (rawDiff.includes('kolay') || rawDiff === 'easy') {
+        levelIdx = 0;
+      } else {
+        let firstUnfinished = LEVELS.findIndex(l => !savedProgress[l.level]);
+        if (firstUnfinished === -1) firstUnfinished = 0;
+        levelIdx = firstUnfinished;
+      }
+
+      const explicitLvl = parseInt(urlParams.get('level') || '', 10);
+      if (explicitLvl >= 1 && explicitLvl <= LEVELS.length) {
+        levelIdx = explicitLvl - 1;
+      }
+
+      notifyBridgeStart();
+      loadLevel(levelIdx);
+
+      function notifyBridgeStart() {
+        const msg = JSON.stringify({
+          type: 'GAME_START',
+          gameId: 'routine-trail',
+          timestamp: new Date().toISOString()
+        });
+        if (window.NöroNestBridge && window.NöroNestBridge.onGameStart) {
+          window.NöroNestBridge.onGameStart('routine-trail');
+        } else if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+          window.ReactNativeWebView.postMessage(msg);
+        }
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(msg, '*');
+        }
+      }
+
+      function saveBestScore(levelNum, score) {
+        const prev = savedProgress[levelNum] || 0;
+        if (score > prev) {
+          savedProgress[levelNum] = score;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(savedProgress));
+          } catch (e) {}
+        }
+      }
+
+      function setPrompt(text, isNudge) {
+        promptLineEl.textContent = text;
+        promptLineEl.classList.toggle('gentle-nudge', Boolean(isNudge));
+      }
+
+      function stopVisualGuide() {
+        if (!showVisualGuide) return;
+        showVisualGuide = false;
+        if (guideAnimFrame) {
+          cancelAnimationFrame(guideAnimFrame);
+          guideAnimFrame = null;
+        }
+      }
+
+      function startVisualGuideLoop() {
+        if (!showVisualGuide) return;
+        renderTrailSvg();
+        guideAnimFrame = requestAnimationFrame(startVisualGuideLoop);
+      }
+
+      function findCardIndexByTargetOrder(order) {
+        return LEVELS[levelIdx].cards.findIndex(c => c.isTarget && c.targetOrder === order);
+      }
+
+      function loadLevel(idx) {
+        stopVisualGuide();
+        const lvl = LEVELS[idx];
+        currentStep = 0;
+        isDragging = false;
+        pointerPt = null;
+        wrongCardIdx = -1;
+        showHintPulse = false;
+        levelSolvedLock = false;
+        errorsOnLevel = 0;
+        distractorErrorsOnLevel = 0;
+        hintsOnLevel = 0;
+        levelStartMs = performance.now();
+        levelBadgeEl.textContent = lvl.level + ' / ' + LEVELS.length;
+        setPrompt(lvl.title, false);
+
+        cardsGridEl.className = 'cards-grid' + (lvl.cards.length <= 3 ? ' three-cards' : '');
+        cardsGridEl.innerHTML = '';
+        cardEls = [];
+
+        lvl.cards.forEach((card, cIdx) => {
+          const btn = document.createElement('div');
+          btn.className = 'routine-card' + (lvl.cards.length > 3 && cIdx % 2 === 1 ? ' stagger-down' : '');
+          btn.dataset.idx = String(cIdx);
+          const svgMarkup = ICONS[card.icon] || ICONS.check;
+          btn.innerHTML =
+            '<div class="card-icon">' +
+              '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
+                svgMarkup +
+              '</svg>' +
+            '</div>' +
+            '<div class="card-label">' + card.label + '</div>' +
+            '<div class="step-order-dot">' + (card.isTarget ? (card.targetOrder + 1) : '') + '</div>';
+          cardsGridEl.appendChild(btn);
+          cardEls.push(btn);
+        });
+
+        syncCardVisualStates();
+        requestAnimationFrame(() => {
+          renderTrailSvg();
+          if (idx === 0 && sessionRecords.length === 0) {
+            showVisualGuide = true;
+            startVisualGuideLoop();
+          }
+        });
+      }
+
+      function syncCardVisualStates() {
+        const lvl = LEVELS[levelIdx];
+        cardEls.forEach((el, idx) => {
+          const card = lvl.cards[idx];
+          const isDone = card.isTarget && card.targetOrder < currentStep;
+          const isExpected = card.isTarget && card.targetOrder === currentStep;
+          el.classList.toggle('completed', isDone);
+          el.classList.toggle('start-ready', currentStep === 0 && isExpected);
+          el.classList.toggle('hint-pulse', showHintPulse && isExpected);
+          el.classList.toggle('wrong-tap', idx === wrongCardIdx);
+        });
+      }
+
+      function getCardCenterLocal(idx) {
+        const el = cardEls[idx];
+        if (!el) return { x: 0, y: 0 };
+        const sRect = stageEl.getBoundingClientRect();
+        const cRect = el.getBoundingClientRect();
+        return {
+          x: cRect.left - sRect.left + cRect.width / 2,
+          y: cRect.top - sRect.top + cRect.height / 2
+        };
+      }
+
+      function getRoutineTargetPixels() {
+        const lvl = LEVELS[levelIdx];
+        const out = [];
+        for (let i = 0; i < lvl.targetCount; i++) {
+          const idx = findCardIndexByTargetOrder(i);
+          if (idx !== -1 && cardEls[idx]) {
+            const r = cardEls[idx].getBoundingClientRect();
+            out.push({ label: lvl.cards[idx].label, x: r.left + r.width / 2, y: r.top + r.height / 2 });
+          }
+        }
+        return out;
+      }
+
+      function renderTrailSvg() {
+        const lvl = LEVELS[levelIdx];
+        let parts = [];
+
+        if (showVisualGuide && lvl.targetCount >= 2) {
+          const i0 = findCardIndexByTargetOrder(0);
+          const i1 = findCardIndexByTargetOrder(1);
+          if (i0 !== -1 && i1 !== -1) {
+            const p0 = getCardCenterLocal(i0);
+            const p1 = getCardCenterLocal(i1);
+            const t = (performance.now() % 2100) / 2100;
+            const gx = p0.x + (p1.x - p0.x) * t;
+            const gy = p0.y + (p1.y - p0.y) * t;
+            parts.push(
+              '<line x1="' + p0.x.toFixed(1) + '" y1="' + p0.y.toFixed(1) + '" x2="' + p1.x.toFixed(1) + '" y2="' + p1.y.toFixed(1) + '" stroke="rgba(0,147,208,0.32)" stroke-width="7" stroke-linecap="round" stroke-dasharray="8 8" />',
+              '<circle cx="' + gx.toFixed(1) + '" cy="' + gy.toFixed(1) + '" r="14" fill="rgba(0,147,208,0.25)" />',
+              '<circle cx="' + gx.toFixed(1) + '" cy="' + gy.toFixed(1) + '" r="7" fill="#0093D0" />'
+            );
+          }
+        }
+
+        if (currentStep >= 2) {
+          const pts = [];
+          for (let i = 0; i < currentStep; i++) {
+            const idx = findCardIndexByTargetOrder(i);
+            if (idx !== -1) {
+              const p = getCardCenterLocal(idx);
+              pts.push(p.x.toFixed(1) + ',' + p.y.toFixed(1));
+            }
+          }
+          if (pts.length >= 2) {
+            parts.push(
+              '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#0D9488" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />'
+            );
+          }
+        }
+
+        if (isDragging && pointerPt && currentStep >= 1 && currentStep < lvl.targetCount) {
+          const anchorIdx = findCardIndexByTargetOrder(currentStep - 1);
+          if (anchorIdx !== -1) {
+            const anchor = getCardCenterLocal(anchorIdx);
+            parts.push(
+              '<line x1="' + anchor.x.toFixed(1) + '" y1="' + anchor.y.toFixed(1) + '" x2="' + pointerPt.x.toFixed(1) + '" y2="' + pointerPt.y.toFixed(1) + '" stroke="rgba(13,148,136,0.48)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="7 7" />'
+            );
+          }
+        }
+
+        svgEl.innerHTML = parts.join('');
+      }
+      window.addEventListener('resize', renderTrailSvg);
+
+      function resetBoard() {
+        if (doneOverlay.classList.contains('visible')) return;
+        stopVisualGuide();
+        currentStep = 0;
+        isDragging = false;
+        pointerPt = null;
+        wrongCardIdx = -1;
+        showHintPulse = false;
+        setPrompt(LEVELS[levelIdx].title, false);
+        syncCardVisualStates();
+        renderTrailSvg();
+      }
+
+      function applyGentleHint() {
+        if (doneOverlay.classList.contains('visible') || levelSolvedLock) return;
+        stopVisualGuide();
+        const lvl = LEVELS[levelIdx];
+        if (currentStep >= lvl.targetCount) return;
+        hintsOnLevel++;
+        wrongCardIdx = -1;
+        showHintPulse = false;
+        currentStep++;
+        setPrompt(lvl.title, false);
+        syncCardVisualStates();
+        renderTrailSvg();
+
+        if (currentStep >= lvl.targetCount) {
+          levelSolvedLock = true;
+          setTimeout(completeCurrentLevel, 440);
+        }
+      }
+
+      function findCardIndexAtClientPoint(clientX, clientY) {
+        for (let i = 0; i < cardEls.length; i++) {
+          const r = cardEls[i].getBoundingClientRect();
+          if (clientX >= r.left - 6 && clientX <= r.right + 6 && clientY >= r.top - 6 && clientY <= r.bottom + 6) {
+            return i;
+          }
+        }
+        return -1;
+      }
+
+      function acceptExpectedCard() {
+        const lvl = LEVELS[levelIdx];
+        currentStep++;
+        wrongCardIdx = -1;
+        showHintPulse = false;
+        setPrompt(lvl.title, false);
+        syncCardVisualStates();
+        renderTrailSvg();
+
+        if (currentStep >= lvl.targetCount) {
+          isDragging = false;
+          pointerPt = null;
+          levelSolvedLock = true;
+          setPrompt('Harika!', false);
+          renderTrailSvg();
+          setTimeout(completeCurrentLevel, 440);
+        }
+      }
+
+      function triggerGentleCardNudge(hitIdx) {
+        const lvl = LEVELS[levelIdx];
+        const clicked = lvl.cards[hitIdx];
+        const expectedIdx = findCardIndexByTargetOrder(currentStep);
+        if (!clicked || expectedIdx === -1) return;
+        if (clicked.isTarget && clicked.targetOrder < currentStep) return;
+
+        errorsOnLevel++;
+        if (!clicked.isTarget) distractorErrorsOnLevel++;
+        wrongCardIdx = hitIdx;
+        showHintPulse = true;
+        setPrompt('Sıradaki: ' + lvl.cards[expectedIdx].label, true);
+        syncCardVisualStates();
+        renderTrailSvg();
+      }
+
+      stageEl.addEventListener('pointerdown', ev => {
+        if (doneOverlay.classList.contains('visible') || levelSolvedLock) return;
+        stopVisualGuide();
+        const sRect = stageEl.getBoundingClientRect();
+        isDragging = true;
+        pointerPt = { x: ev.clientX - sRect.left, y: ev.clientY - sRect.top };
+
+        const hitIdx = findCardIndexAtClientPoint(ev.clientX, ev.clientY);
+        if (hitIdx !== -1) {
+          const card = LEVELS[levelIdx].cards[hitIdx];
+          if (card.isTarget && card.targetOrder === currentStep) {
+            acceptExpectedCard();
+            return;
+          }
+          triggerGentleCardNudge(hitIdx);
+          return;
+        }
+        renderTrailSvg();
+      });
+
+      stageEl.addEventListener('pointermove', ev => {
+        if (!isDragging || levelSolvedLock) return;
+        const sRect = stageEl.getBoundingClientRect();
+        pointerPt = { x: ev.clientX - sRect.left, y: ev.clientY - sRect.top };
+
+        const expectedIdx = findCardIndexByTargetOrder(currentStep);
+        if (expectedIdx !== -1) {
+          const hitIdx = findCardIndexAtClientPoint(ev.clientX, ev.clientY);
+          if (hitIdx === expectedIdx) {
+            acceptExpectedCard();
+            return;
+          }
+        }
+        renderTrailSvg();
+      });
+
+      function endDrag() {
+        if (!isDragging) return;
+        isDragging = false;
+        pointerPt = null;
+        renderTrailSvg();
+      }
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+
+      function computeSessionAggregateScore() {
+        if (sessionRecords.length === 0) return 85;
+        const avg = sessionRecords.reduce((s, r) => s + r.score, 0) / sessionRecords.length;
+        const bonus = Math.min(8, (sessionRecords.length - 1) * 2);
+        return Math.max(50, Math.min(100, Math.round(avg + bonus)));
+      }
+
+      function getTotalDurationSec() {
+        return Math.max(1, Math.round(sessionRecords.reduce((s, r) => s + r.durationSec, 0)));
+      }
+
+      function completeCurrentLevel() {
+        const lvl = LEVELS[levelIdx];
+        const sec = Math.max(1, (performance.now() - levelStartMs) / 1000);
+        const idealSec = lvl.targetCount * 3.0;
+        const timePenalty = Math.max(0, (sec - idealSec) * 0.35);
+        const levelScore = Math.max(
+          50,
+          Math.min(100, Math.round(100 - errorsOnLevel * 4 - hintsOnLevel * 5 - timePenalty))
+        );
+
+        saveBestScore(lvl.level, levelScore);
+        sessionRecords.push({
+          level: lvl.level,
+          routineTitle: lvl.title,
+          targetCount: lvl.targetCount,
+          score: levelScore,
+          durationSec: Number(sec.toFixed(1)),
+          errors: errorsOnLevel,
+          distractorErrors: distractorErrorsOnLevel,
+          hints: hintsOnLevel
+        });
+
+        const aggScore = computeSessionAggregateScore();
+        const totalSec = getTotalDurationSec();
+        const progressRatio = (levelIdx + 1) / LEVELS.length;
+
+        const progressPayload = JSON.stringify({
+          type: 'PROGRESS',
+          gameId: 'routine-trail',
+          progress: progressRatio,
+          score: aggScore,
+          level: lvl.level,
+          duration: totalSec,
+          clinicalMetrics: {
+            levelsCompletedCount: sessionRecords.length,
+            highestLevelReached: lvl.level,
+            levelsDetail: sessionRecords
+          }
+        });
+
+        if (window.NöroNestBridge && window.NöroNestBridge.onProgressUpdate) {
+          window.NöroNestBridge.onProgressUpdate('routine-trail', progressRatio, aggScore);
+        } else if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+          window.ReactNativeWebView.postMessage(progressPayload);
+        }
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(progressPayload, '*');
+        }
+
+        const hasMore = levelIdx + 1 < LEVELS.length;
+        doneTitleEl.textContent = hasMore ? 'Harika!' : 'Tebrikler!';
+        nextBtnEl.textContent = hasMore ? 'Devam Et' : 'Bitir';
+        nextBtnEl.onclick = hasMore ? advanceToNextLevel : finishAndSyncSession;
+        doneOverlay.classList.add('visible');
+      }
+
+      function advanceToNextLevel() {
+        if (levelIdx + 1 >= LEVELS.length) {
+          finishAndSyncSession();
+          return;
+        }
+        levelIdx++;
+        doneOverlay.classList.remove('visible');
+        loadLevel(levelIdx);
+      }
+
+      function finishAndSyncSession() {
+        if (hasReportedEnd) return;
+        hasReportedEnd = true;
+
+        const finalScore = computeSessionAggregateScore();
+        const totalSec = getTotalDurationSec();
+        const maxLvl = sessionRecords.reduce((m, r) => Math.max(m, r.level), LEVELS[levelIdx].level);
+
+        const payload = JSON.stringify({
+          type: 'GAME_END',
+          gameId: 'routine-trail',
+          score: finalScore,
+          level: maxLvl,
+          result: 'completed',
+          duration: totalSec,
+          timestamp: new Date().toISOString(),
+          clinicalMetrics: {
+            levelsCompletedCount: sessionRecords.length,
+            highestLevelReached: maxLvl,
+            levelsDetail: sessionRecords
+          }
+        });
+
+        if (window.NöroNestBridge && window.NöroNestBridge.onGameEnd) {
+          window.NöroNestBridge.onGameEnd('routine-trail', finalScore, maxLvl, 'completed', totalSec);
+        } else if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+          window.ReactNativeWebView.postMessage(payload);
+        }
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(payload, '*');
+        }
+
+        doneOverlay.classList.remove('visible');
+      }
+    })();
+  </script>
+</body>
+</html>

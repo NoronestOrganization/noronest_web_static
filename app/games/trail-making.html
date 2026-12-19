@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>İz Sürme — NöroNest</title>
+  <style>
+    :root {
+      --nn-primary: #0093D0;
+      --nn-primary-dark: #0284C7;
+      --nn-primary-surface: #F0F9FF;
+      --nn-secondary: #275BA0;
+      --nn-amber-border: #F59E0B;
+      --nn-amber-surface: #FFFBEB;
+      --nn-amber-ink: #92400E;
+      --nn-success: #0D9488;
+      --nn-success-surface: #CCFBF1;
+      --nn-bg: #F8FAFB;
+      --nn-surface: #FFFFFF;
+      --nn-border: #E2E8F0;
+      --nn-border-strong: #CBD5E1;
+      --nn-ink: #0F172A;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--nn-bg);
+      color: var(--nn-ink);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 14px 16px;
+      gap: 10px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .level-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 16px;
+      min-height: 48px;
+      border-radius: 14px;
+      background: var(--nn-surface);
+      border: 1.5px solid var(--nn-border);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--nn-ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .actions-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 10px 18px;
+      border-radius: 14px;
+      border: 1.5px solid var(--nn-border-strong);
+      background: var(--nn-surface);
+      color: var(--nn-ink);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.97);
+    }
+
+    .action-btn.hint-btn {
+      border-color: #7DD3FC;
+      background: var(--nn-primary-surface);
+      color: var(--nn-primary-dark);
+    }
+
+    .prompt-line {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--nn-ink);
+      padding: 6px 14px;
+      border-radius: 12px;
+      line-height: 1.3;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .prompt-line.gentle-nudge {
+      background: var(--nn-amber-surface);
+      color: var(--nn-amber-ink);
+      border: 1.5px solid #FDE68A;
+    }
+
+    .sheet-stage {
+      position: relative;
+      flex: 1;
+      min-height: 300px;
+      background: var(--nn-surface);
+      background-image: radial-gradient(#E2E8F0 1px, transparent 1px);
+      background-size: 24px 24px;
+      border: 1.5px solid var(--nn-border);
+      border-radius: 22px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+
+    #trail-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .done-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: rgba(248, 250, 251, 0.84);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .done-backdrop.visible {
+      display: flex;
+    }
+
+    .done-card {
+      width: 100%;
+      max-width: 310px;
+      background: var(--nn-surface);
+      border: 1.5px solid var(--nn-border);
+      border-radius: 24px;
+      padding: 28px 24px 24px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.10);
+    }
+
+    .check-circle {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: var(--nn-success-surface);
+      color: var(--nn-success);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .done-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--nn-ink);
+      margin-bottom: 22px;
+      letter-spacing: -0.3px;
+    }
+
+    .next-btn {
+      width: 100%;
+      min-height: 58px;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 16px;
+      background: var(--nn-primary);
+      color: #FFFFFF;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 147, 208, 0.25);
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .next-btn:hover {
+      background: var(--nn-primary-dark);
+    }
+
+    .next-btn:active {
+      transform: scale(0.98);
+    }
+
+    @media (max-width: 420px) {
+      .app-shell {
+        padding: 10px 10px 12px;
+        gap: 8px;
+      }
+      .level-badge {
+        font-size: 16px;
+        padding: 8px 13px;
+      }
+      .action-btn {
+        font-size: 15px;
+        padding: 8px 14px;
+      }
+      .prompt-line {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="level-badge" id="level-badge">1 / 12</div>
+
+      <div class="actions-group">
+        <button type="button" class="action-btn hint-btn" onclick="applyGentleHint()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18h6"></path>
+            <path d="M10 22h4"></path>
+            <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path>
+          </svg>
+          <span>İpucu</span>
+        </button>
+
+        <button type="button" class="action-btn" onclick="resetBoard()">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Sil</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="prompt-line" id="prompt-line">Sırayla: 1, 2, 3...</div>
+
+    <main class="sheet-stage" id="sheet-stage">
+      <canvas id="trail-canvas"></canvas>
+
+      <div class="done-backdrop" id="done-overlay">
+        <div class="done-card">
+          <div class="check-circle" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <h2 class="done-title" id="done-title">Harika!</h2>
+          <button type="button" class="next-btn" id="next-btn" onclick="advanceToNextLevel()">Devam Et</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'noronest_trailmaking_progress_v1';
+      const LEVELS = [{"level": 1, "part": "A", "prompt": "Sırayla: 1, 2, 3...", "nodes": [{"label": "1", "x": 0.8402, "y": 0.4691}, {"label": "2", "x": 0.5739, "y": 0.2376}, {"label": "3", "x": 0.1401, "y": 0.1498}, {"label": "4", "x": 0.1821, "y": 0.4487}, {"label": "5", "x": 0.2508, "y": 0.7076}]}, {"level": 2, "part": "A", "prompt": "Sırayla: 1, 2, 3...", "nodes": [{"label": "1", "x": 0.4756, "y": 0.7733}, {"label": "2", "x": 0.427, "y": 0.3389}, {"label": "3", "x": 0.1618, "y": 0.4923}, {"label": "4", "x": 0.2542, "y": 0.1559}, {"label": "5", "x": 0.5834, "y": 0.1555}, {"label": "6", "x": 0.8308, "y": 0.542}]}, {"level": 3, "part": "A", "prompt": "Sırayla: 1, 2, 3...", "nodes": [{"label": "1", "x": 0.6345, "y": 0.6389}, {"label": "2", "x": 0.8631, "y": 0.4647}, {"label": "3", "x": 0.6198, "y": 0.4307}, {"label": "4", "x": 0.3217, "y": 0.2299}, {"label": "5", "x": 0.1551, "y": 0.3931}, {"label": "6", "x": 0.1996, "y": 0.8302}, {"label": "7", "x": 0.368, "y": 0.6554}, {"label": "8", "x": 0.753, "y": 0.8444}]}, {"level": 4, "part": "A", "prompt": "Sırayla: 1, 2, 3...", "nodes": [{"label": "1", "x": 0.3006, "y": 0.6222}, {"label": "2", "x": 0.6313, "y": 0.5785}, {"label": "3", "x": 0.3728, "y": 0.3549}, {"label": "4", "x": 0.1369, "y": 0.3984}, {"label": "5", "x": 0.2229, "y": 0.1499}, {"label": "6", "x": 0.5385, "y": 0.2688}, {"label": "7", "x": 0.7566, "y": 0.4286}, {"label": "8", "x": 0.809, "y": 0.7317}, {"label": "9", "x": 0.5139, "y": 0.8112}, {"label": "10", "x": 0.2774, "y": 0.8645}]}, {"level": 5, "part": "A", "prompt": "Sırayla: 1, 2, 3...", "nodes": [{"label": "1", "x": 0.6516, "y": 0.4726}, {"label": "2", "x": 0.4061, "y": 0.3905}, {"label": "3", "x": 0.4293, "y": 0.6414}, {"label": "4", "x": 0.4906, "y": 0.8446}, {"label": "5", "x": 0.7459, "y": 0.8077}, {"label": "6", "x": 0.7759, "y": 0.6121}, {"label": "7", "x": 0.8498, "y": 0.3962}, {"label": "8", "x": 0.5818, "y": 0.276}, {"label": "9", "x": 0.2757, "y": 0.2636}, {"label": "10", "x": 0.2637, "y": 0.5006}, {"label": "11", "x": 0.2716, "y": 0.8484}, {"label": "12", "x": 0.1552, "y": 0.6425}]}, {"level": 6, "part": "A", "prompt": "Sırayla: 1, 2, 3...", "nodes": [{"label": "1", "x": 0.6578, "y": 0.6774}, {"label": "2", "x": 0.3664, "y": 0.5547}, {"label": "3", "x": 0.6113, "y": 0.4417}, {"label": "4", "x": 0.8317, "y": 0.2492}, {"label": "5", "x": 0.6064, "y": 0.2047}, {"label": "6", "x": 0.3109, "y": 0.1804}, {"label": "7", "x": 0.1424, "y": 0.323}, {"label": "8", "x": 0.4145, "y": 0.3869}, {"label": "9", "x": 0.2294, "y": 0.4683}, {"label": "10", "x": 0.1752, "y": 0.7471}, {"label": "11", "x": 0.4064, "y": 0.7437}, {"label": "12", "x": 0.2703, "y": 0.8611}, {"label": "13", "x": 0.5895, "y": 0.8588}, {"label": "14", "x": 0.8154, "y": 0.8227}]}, {"level": 7, "part": "B", "prompt": "Sırayla: 1, A, 2, B...", "nodes": [{"label": "1", "x": 0.2329, "y": 0.1453}, {"label": "A", "x": 0.1701, "y": 0.4771}, {"label": "2", "x": 0.24, "y": 0.7774}, {"label": "B", "x": 0.5596, "y": 0.5213}, {"label": "3", "x": 0.8211, "y": 0.3836}, {"label": "C", "x": 0.6289, "y": 0.744}]}, {"level": 8, "part": "B", "prompt": "Sırayla: 1, A, 2, B...", "nodes": [{"label": "1", "x": 0.4813, "y": 0.3967}, {"label": "A", "x": 0.8473, "y": 0.4919}, {"label": "2", "x": 0.565, "y": 0.5989}, {"label": "B", "x": 0.7643, "y": 0.8514}, {"label": "3", "x": 0.4462, "y": 0.7641}, {"label": "C", "x": 0.1883, "y": 0.4043}, {"label": "4", "x": 0.1577, "y": 0.1806}, {"label": "D", "x": 0.5652, "y": 0.1569}]}, {"level": 9, "part": "B", "prompt": "Sırayla: 1, A, 2, B...", "nodes": [{"label": "1", "x": 0.1783, "y": 0.1325}, {"label": "A", "x": 0.4937, "y": 0.2083}, {"label": "2", "x": 0.399, "y": 0.5194}, {"label": "B", "x": 0.1578, "y": 0.6103}, {"label": "3", "x": 0.2425, "y": 0.8123}, {"label": "C", "x": 0.4892, "y": 0.6924}, {"label": "4", "x": 0.6669, "y": 0.3684}, {"label": "D", "x": 0.6704, "y": 0.6358}, {"label": "5", "x": 0.8599, "y": 0.308}, {"label": "E", "x": 0.6719, "y": 0.1323}]}, {"level": 10, "part": "B", "prompt": "Sırayla: 1, A, 2, B...", "nodes": [{"label": "1", "x": 0.8334, "y": 0.4752}, {"label": "A", "x": 0.4799, "y": 0.4103}, {"label": "2", "x": 0.2983, "y": 0.3205}, {"label": "B", "x": 0.4429, "y": 0.6476}, {"label": "3", "x": 0.3415, "y": 0.8692}, {"label": "C", "x": 0.2652, "y": 0.5685}, {"label": "4", "x": 0.1304, "y": 0.436}, {"label": "D", "x": 0.1334, "y": 0.2475}, {"label": "5", "x": 0.3385, "y": 0.1596}, {"label": "E", "x": 0.6938, "y": 0.1446}, {"label": "6", "x": 0.7503, "y": 0.3271}, {"label": "F", "x": 0.8579, "y": 0.1598}]}, {"level": 11, "part": "B", "prompt": "Sırayla: 1, A, 2, B...", "nodes": [{"label": "1", "x": 0.7066, "y": 0.5547}, {"label": "A", "x": 0.5238, "y": 0.6694}, {"label": "2", "x": 0.2842, "y": 0.4307}, {"label": "B", "x": 0.2671, "y": 0.7}, {"label": "3", "x": 0.1913, "y": 0.8588}, {"label": "C", "x": 0.4885, "y": 0.8372}, {"label": "4", "x": 0.7651, "y": 0.7879}, {"label": "D", "x": 0.8665, "y": 0.5279}, {"label": "5", "x": 0.8303, "y": 0.2194}, {"label": "E", "x": 0.5792, "y": 0.4551}, {"label": "6", "x": 0.4083, "y": 0.3248}, {"label": "F", "x": 0.1312, "y": 0.2133}, {"label": "7", "x": 0.3394, "y": 0.1576}, {"label": "G", "x": 0.5156, "y": 0.2119}]}, {"level": 12, "part": "B", "prompt": "Sırayla: 1, A, 2, B...", "nodes": [{"label": "1", "x": 0.7469, "y": 0.8163}, {"label": "A", "x": 0.7927, "y": 0.6444}, {"label": "2", "x": 0.5772, "y": 0.6061}, {"label": "B", "x": 0.2814, "y": 0.4721}, {"label": "3", "x": 0.4375, "y": 0.706}, {"label": "C", "x": 0.3383, "y": 0.8525}, {"label": "4", "x": 0.1861, "y": 0.757}, {"label": "D", "x": 0.1411, "y": 0.5089}, {"label": "5", "x": 0.2177, "y": 0.2161}, {"label": "E", "x": 0.4418, "y": 0.2611}, {"label": "6", "x": 0.675, "y": 0.3349}, {"label": "F", "x": 0.5006, "y": 0.4288}, {"label": "7", "x": 0.7206, "y": 0.4974}, {"label": "G", "x": 0.827, "y": 0.3092}, {"label": "8", "x": 0.7406, "y": 0.1712}, {"label": "H", "x": 0.5759, "y": 0.1754}]}];
+
+      const stageEl = document.getElementById('sheet-stage');
+      const canvas = document.getElementById('trail-canvas');
+      const ctx = canvas.getContext('2d');
+      const levelBadgeEl = document.getElementById('level-badge');
+      const promptLineEl = document.getElementById('prompt-line');
+      const doneOverlay = document.getElementById('done-overlay');
+      const doneTitleEl = document.getElementById('done-title');
+      const nextBtnEl = document.getElementById('next-btn');
+
+      let savedProgress = {};
+      try {
+        savedProgress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+      } catch (e) {
+        savedProgress = {};
+      }
+
+      let levelIdx = 0;
+      let stageW = 360;
+      let stageH = 480;
+      let nodeRadius = 28;
+      let currentStep = 0; // index of next expected node (0 .. nodes.length - 1)
+      let isDragging = false;
+      let pointerPt = null;
+      let wrongFlashNodeIdx = -1;
+      let hintedNodeIdx = -1;
+      let levelSolvedLock = false;
+      let levelStartMs = performance.now();
+      let errorsOnLevel = 0;
+      let hintsOnLevel = 0;
+      let hasReportedEnd = false;
+      const sessionRecords = [];
+
+      let showVisualGuide = false;
+      let guideAnimFrame = null;
+
+      window.resetBoard = resetBoard;
+      window.applyGentleHint = applyGentleHint;
+      window.advanceToNextLevel = advanceToNextLevel;
+      window.finishAndSyncSession = finishAndSyncSession;
+      window.__getTrailTargetPixels = getTrailTargetPixels;
+
+      const combinedQuery = window.location.search +
+        (window.location.hash.length > 1 ? (window.location.search ? '&' : '?') + window.location.hash.slice(1) : '');
+      const urlParams = new URLSearchParams(combinedQuery);
+      const authToken = urlParams.get('token') || '';
+      const rawDiff = (urlParams.get('difficulty') || '').toLowerCase();
+
+      if (rawDiff.includes('zor') || rawDiff === 'hard') {
+        levelIdx = 8;
+      } else if (rawDiff.includes('orta') || rawDiff === 'medium') {
+        levelIdx = 4;
+      } else if (rawDiff.includes('kolay') || rawDiff === 'easy') {
+        levelIdx = 0;
+      } else {
+        let firstUnfinished = LEVELS.findIndex(l => !savedProgress[l.level]);
+        if (firstUnfinished === -1) firstUnfinished = 0;
+        levelIdx = firstUnfinished;
+      }
+
+      const explicitLvl = parseInt(urlParams.get('level') || '', 10);
+      if (explicitLvl >= 1 && explicitLvl <= LEVELS.length) {
+        levelIdx = explicitLvl - 1;
+      }
+
+      notifyBridgeStart();
+      loadLevel(levelIdx);
+
+      function notifyBridgeStart() {
+        const msg = JSON.stringify({
+          type: 'GAME_START',
+          gameId: 'trail-making',
+          timestamp: new Date().toISOString()
+        });
+        if (window.NöroNestBridge && window.NöroNestBridge.onGameStart) {
+          window.NöroNestBridge.onGameStart('trail-making');
+        } else if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+          window.ReactNativeWebView.postMessage(msg);
+        }
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(msg, '*');
+        }
+      }
+
+      function saveBestScore(levelNum, score) {
+        const prev = savedProgress[levelNum] || 0;
+        if (score > prev) {
+          savedProgress[levelNum] = score;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(savedProgress));
+          } catch (e) {}
+        }
+      }
+
+      function setPrompt(text, isNudge) {
+        promptLineEl.textContent = text;
+        promptLineEl.classList.toggle('gentle-nudge', Boolean(isNudge));
+      }
+
+      function stopVisualGuide() {
+        if (!showVisualGuide) return;
+        showVisualGuide = false;
+        if (guideAnimFrame) {
+          cancelAnimationFrame(guideAnimFrame);
+          guideAnimFrame = null;
+        }
+      }
+
+      function startVisualGuideLoop() {
+        if (!showVisualGuide) return;
+        drawStage();
+        guideAnimFrame = requestAnimationFrame(startVisualGuideLoop);
+      }
+
+      function loadLevel(idx) {
+        stopVisualGuide();
+        const lvl = LEVELS[idx];
+        currentStep = 0;
+        isDragging = false;
+        pointerPt = null;
+        wrongFlashNodeIdx = -1;
+        hintedNodeIdx = -1;
+        levelSolvedLock = false;
+        errorsOnLevel = 0;
+        hintsOnLevel = 0;
+        levelStartMs = performance.now();
+        levelBadgeEl.textContent = lvl.level + ' / ' + LEVELS.length;
+        setPrompt(lvl.prompt, false);
+        resizeStage();
+
+        if ((idx === 0 || idx === 6) && sessionRecords.length <= 6) {
+          showVisualGuide = true;
+          startVisualGuideLoop();
+        }
+      }
+
+      function resetBoard() {
+        if (doneOverlay.classList.contains('visible')) return;
+        stopVisualGuide();
+        currentStep = 0;
+        isDragging = false;
+        pointerPt = null;
+        wrongFlashNodeIdx = -1;
+        hintedNodeIdx = -1;
+        setPrompt(LEVELS[levelIdx].prompt, false);
+        drawStage();
+      }
+
+      function applyGentleHint() {
+        if (doneOverlay.classList.contains('visible') || levelSolvedLock) return;
+        stopVisualGuide();
+        const lvl = LEVELS[levelIdx];
+        if (currentStep >= lvl.nodes.length) return;
+        hintsOnLevel++;
+        hintedNodeIdx = -1;
+        wrongFlashNodeIdx = -1;
+        currentStep++;
+        setPrompt(lvl.prompt, false);
+        drawStage();
+
+        if (currentStep >= lvl.nodes.length) {
+          levelSolvedLock = true;
+          setTimeout(completeCurrentLevel, 420);
+        }
+      }
+
+      function getNodePixel(node) {
+        const pad = nodeRadius + 14;
+        const usableW = Math.max(120, stageW - pad * 2);
+        const usableH = Math.max(120, stageH - pad * 2);
+        const normX = (node.x - 0.13) / 0.74;
+        const normY = (node.y - 0.13) / 0.74;
+        return {
+          x: pad + Math.max(0, Math.min(1, normX)) * usableW,
+          y: pad + Math.max(0, Math.min(1, normY)) * usableH
+        };
+      }
+
+      function getTrailTargetPixels() {
+        const rect = canvas.getBoundingClientRect();
+        return LEVELS[levelIdx].nodes.map(n => {
+          const pt = getNodePixel(n);
+          return { label: n.label, x: rect.left + pt.x, y: rect.top + pt.y };
+        });
+      }
+
+      function resizeStage() {
+        const rect = stageEl.getBoundingClientRect();
+        stageW = Math.max(260, rect.width);
+        stageH = Math.max(260, rect.height);
+        const count = LEVELS[levelIdx].nodes.length;
+        const minDim = Math.min(stageW, stageH);
+        const baseR = count <= 8 ? minDim * 0.072 : (count <= 12 ? minDim * 0.062 : minDim * 0.054);
+        nodeRadius = Math.max(22, Math.min(34, Math.round(baseR)));
+
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(stageW * dpr);
+        canvas.height = Math.floor(stageH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawStage();
+      }
+      window.addEventListener('resize', resizeStage);
+
+      function findHitNodeIndex(px, py, hitScale) {
+        const nodes = LEVELS[levelIdx].nodes;
+        const thresh = nodeRadius * (hitScale || 1.25);
+        let bestIdx = -1;
+        let bestDist = thresh;
+        for (let i = 0; i < nodes.length; i++) {
+          const np = getNodePixel(nodes[i]);
+          const d = Math.hypot(px - np.x, py - np.y);
+          if (d <= bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        }
+        return bestIdx;
+      }
+
+      function acceptTargetNode(idx) {
+        const lvl = LEVELS[levelIdx];
+        currentStep = idx + 1;
+        wrongFlashNodeIdx = -1;
+        hintedNodeIdx = -1;
+        setPrompt(lvl.prompt, false);
+        drawStage();
+
+        if (currentStep >= lvl.nodes.length) {
+          isDragging = false;
+          pointerPt = null;
+          levelSolvedLock = true;
+          setPrompt('Harika!', false);
+          drawStage();
+          setTimeout(completeCurrentLevel, 440);
+        }
+      }
+
+      function triggerGentleNudge(wrongIdx) {
+        const lvl = LEVELS[levelIdx];
+        if (currentStep >= lvl.nodes.length) return;
+        errorsOnLevel++;
+        wrongFlashNodeIdx = wrongIdx;
+        hintedNodeIdx = currentStep;
+        setPrompt('Sıradaki: ' + lvl.nodes[currentStep].label, true);
+        drawStage();
+      }
+
+      function localPointer(ev) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+      }
+
+      canvas.addEventListener('pointerdown', ev => {
+        if (doneOverlay.classList.contains('visible') || levelSolvedLock) return;
+        stopVisualGuide();
+        const pt = localPointer(ev);
+        isDragging = true;
+        pointerPt = pt;
+
+        const hitIdx = findHitNodeIndex(pt.x, pt.y, 1.32);
+        if (hitIdx === currentStep) {
+          acceptTargetNode(hitIdx);
+        } else if (hitIdx !== -1 && hitIdx > currentStep) {
+          triggerGentleNudge(hitIdx);
+        } else {
+          drawStage();
+        }
+      });
+
+      canvas.addEventListener('pointermove', ev => {
+        if (!isDragging || levelSolvedLock) return;
+        const pt = localPointer(ev);
+        pointerPt = pt;
+
+        // Generous hitbox for expected target while dragging; ignore incidental grazes on other nodes
+        const expectedNode = LEVELS[levelIdx].nodes[currentStep];
+        if (expectedNode) {
+          const ep = getNodePixel(expectedNode);
+          if (Math.hypot(pt.x - ep.x, pt.y - ep.y) <= nodeRadius * 1.28) {
+            acceptTargetNode(currentStep);
+            return;
+          }
+        }
+        drawStage();
+      });
+
+      function endDrag() {
+        if (!isDragging) return;
+        isDragging = false;
+        pointerPt = null;
+        drawStage();
+      }
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+
+      function drawVisualGuideOverlay() {
+        if (!showVisualGuide) return;
+        const nodes = LEVELS[levelIdx].nodes;
+        if (nodes.length < 2) return;
+        const p0 = getNodePixel(nodes[0]);
+        const p1 = getNodePixel(nodes[1]);
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 147, 208, 0.30)';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const cycleMs = 2000;
+        const t = (performance.now() % cycleMs) / cycleMs;
+        const gx = p0.x + (p1.x - p0.x) * t;
+        const gy = p0.y + (p1.y - p0.y) * t;
+
+        ctx.beginPath();
+        ctx.arc(gx, gy, 14, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 147, 208, 0.28)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(gx, gy, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#0093D0';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawStage() {
+        ctx.clearRect(0, 0, stageW, stageH);
+        const nodes = LEVELS[levelIdx].nodes;
+
+        drawVisualGuideOverlay();
+
+        // Draw completed trail segments
+        if (currentStep >= 2) {
+          ctx.save();
+          ctx.strokeStyle = '#0093D0';
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          const firstPt = getNodePixel(nodes[0]);
+          ctx.moveTo(firstPt.x, firstPt.y);
+          for (let i = 1; i < currentStep; i++) {
+            const pt = getNodePixel(nodes[i]);
+            ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw live drag rubber-band from last connected node
+        if (isDragging && pointerPt && currentStep >= 1 && currentStep < nodes.length) {
+          const anchor = getNodePixel(nodes[currentStep - 1]);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(0, 147, 208, 0.45)';
+          ctx.lineWidth = 5.5;
+          ctx.lineCap = 'round';
+          ctx.setLineDash([7, 7]);
+          ctx.beginPath();
+          ctx.moveTo(anchor.x, anchor.y);
+          ctx.lineTo(pointerPt.x, pointerPt.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw nodes
+        for (let i = 0; i < nodes.length; i++) {
+          const node = nodes[i];
+          const pt = getNodePixel(node);
+          const isDone = i < currentStep;
+          const isLastAnchor = i === currentStep - 1;
+          const isStartTarget = currentStep === 0 && i === 0;
+          const isHinted = i === hintedNodeIdx;
+          const isWrong = i === wrongFlashNodeIdx;
+          const isLetter = /[A-ZÇĞİÖŞÜ]/.test(node.label);
+
+          // Soft halo on starting node (1) or hinted target
+          if (isStartTarget || isHinted) {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, nodeRadius + 8, 0, Math.PI * 2);
+            ctx.fillStyle = isHinted ? 'rgba(245, 158, 11, 0.22)' : 'rgba(0, 147, 208, 0.16)';
+            ctx.fill();
+          } else if (isLastAnchor) {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, nodeRadius + 6, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(13, 148, 136, 0.18)';
+            ctx.fill();
+          }
+
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, nodeRadius, 0, Math.PI * 2);
+          if (isDone) {
+            ctx.fillStyle = isLastAnchor ? '#0093D0' : '#0D9488';
+          } else if (isWrong) {
+            ctx.fillStyle = '#FFFBEB';
+          } else {
+            ctx.fillStyle = isLetter ? '#F0F9FF' : '#FFFFFF';
+          }
+          ctx.fill();
+
+          ctx.lineWidth = isDone || isStartTarget || isHinted || isWrong ? 3 : 2.2;
+          if (isDone) {
+            ctx.strokeStyle = '#FFFFFF';
+          } else if (isWrong || isHinted) {
+            ctx.strokeStyle = '#F59E0B';
+          } else if (isStartTarget) {
+            ctx.strokeStyle = '#0093D0';
+          } else {
+            ctx.strokeStyle = isLetter ? '#275BA0' : '#94A3B8';
+          }
+          ctx.stroke();
+
+          ctx.fillStyle = isDone ? '#FFFFFF' : (isLetter ? '#275BA0' : '#0F172A');
+          ctx.font = '800 ' + Math.round(nodeRadius * 0.74) + "px 'Plus Jakarta Sans', 'Segoe UI', sans-serif";
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(node.label, pt.x, pt.y + 1);
+        }
+      }
+
+      function computeSessionAggregateScore() {
+        if (sessionRecords.length === 0) return 85;
+        const avg = sessionRecords.reduce((s, r) => s + r.score, 0) / sessionRecords.length;
+        const bonus = Math.min(8, (sessionRecords.length - 1) * 2);
+        return Math.max(50, Math.min(100, Math.round(avg + bonus)));
+      }
+
+      function getTotalDurationSec() {
+        return Math.max(1, Math.round(sessionRecords.reduce((s, r) => s + r.durationSec, 0)));
+      }
+
+      function completeCurrentLevel() {
+        const lvl = LEVELS[levelIdx];
+        const sec = Math.max(1, (performance.now() - levelStartMs) / 1000);
+        const idealSec = lvl.nodes.length * (lvl.part === 'B' ? 2.4 : 1.8);
+        const timePenalty = Math.max(0, (sec - idealSec) * 0.5);
+        const levelScore = Math.max(
+          50,
+          Math.min(100, Math.round(100 - errorsOnLevel * 4 - hintsOnLevel * 5 - timePenalty))
+        );
+
+        saveBestScore(lvl.level, levelScore);
+        sessionRecords.push({
+          level: lvl.level,
+          part: lvl.part,
+          nodeCount: lvl.nodes.length,
+          score: levelScore,
+          durationSec: Number(sec.toFixed(1)),
+          errors: errorsOnLevel,
+          hints: hintsOnLevel
+        });
+
+        const aggScore = computeSessionAggregateScore();
+        const totalSec = getTotalDurationSec();
+        const progressRatio = (levelIdx + 1) / LEVELS.length;
+
+        const progressPayload = JSON.stringify({
+          type: 'PROGRESS',
+          gameId: 'trail-making',
+          progress: progressRatio,
+          score: aggScore,
+          level: lvl.level,
+          duration: totalSec,
+          clinicalMetrics: {
+            levelsCompletedCount: sessionRecords.length,
+            highestLevelReached: lvl.level,
+            levelsDetail: sessionRecords
+          }
+        });
+
+        if (window.NöroNestBridge && window.NöroNestBridge.onProgressUpdate) {
+          window.NöroNestBridge.onProgressUpdate('trail-making', progressRatio, aggScore);
+        } else if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+          window.ReactNativeWebView.postMessage(progressPayload);
+        }
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(progressPayload, '*');
+        }
+
+        const hasMore = levelIdx + 1 < LEVELS.length;
+        doneTitleEl.textContent = hasMore ? 'Harika!' : 'Tebrikler!';
+        nextBtnEl.textContent = hasMore ? 'Devam Et' : 'Bitir';
+        nextBtnEl.onclick = hasMore ? advanceToNextLevel : finishAndSyncSession;
+        doneOverlay.classList.add('visible');
+      }
+
+      function advanceToNextLevel() {
+        if (levelIdx + 1 >= LEVELS.length) {
+          finishAndSyncSession();
+          return;
+        }
+        levelIdx++;
+        doneOverlay.classList.remove('visible');
+        loadLevel(levelIdx);
+      }
+
+      function finishAndSyncSession() {
+        if (hasReportedEnd) return;
+        hasReportedEnd = true;
+
+        const finalScore = computeSessionAggregateScore();
+        const totalSec = getTotalDurationSec();
+        const maxLvl = sessionRecords.reduce((m, r) => Math.max(m, r.level), LEVELS[levelIdx].level);
+
+        const payload = JSON.stringify({
+          type: 'GAME_END',
+          gameId: 'trail-making',
+          score: finalScore,
+          level: maxLvl,
+          result: 'completed',
+          duration: totalSec,
+          timestamp: new Date().toISOString(),
+          clinicalMetrics: {
+            levelsCompletedCount: sessionRecords.length,
+            highestLevelReached: maxLvl,
+            levelsDetail: sessionRecords
+          }
+        });
+
+        if (window.NöroNestBridge && window.NöroNestBridge.onGameEnd) {
+          window.NöroNestBridge.onGameEnd('trail-making', finalScore, maxLvl, 'completed', totalSec);
+        } else if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+          window.ReactNativeWebView.postMessage(payload);
+        }
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(payload, '*');
+        }
+
+        doneOverlay.classList.remove('visible');
+      }
+    })();
+  </script>
+</body>
+</html>
